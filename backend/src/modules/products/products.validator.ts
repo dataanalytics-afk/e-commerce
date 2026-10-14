@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+export const mediaItemSchema = z.object({
+  url: z.string().url(),
+  publicId: z.string().min(1),
+  resourceType: z.enum(["image", "video"]),
+  sortOrder: z.number().int().min(0).optional(),
+});
+
+const variantSchema = z.object({
+  name: z.string().min(1).max(100),
+  price: z.number().int().positive(), // paise
+  stock: z.number().int().min(0).default(0),
+  media: z.array(mediaItemSchema).optional().default([]),
+});
+
+export const createProductSchema = z.object({
+  name: z.string().min(2).max(200),
+  slug: z
+    .string()
+    .min(2)
+    .max(220)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens"),
+  categoryId: z.string().uuid(),
+  description: z.string().min(10),
+  isActive: z.boolean().optional().default(true),
+  media: z.array(mediaItemSchema).optional().default([]),
+  variants: z
+    .array(variantSchema)
+    .min(1, "At least one variant is required"),
+});
+
+export const updateProductSchema = z.object({
+  name: z.string().min(2).max(200).optional(),
+  slug: z
+    .string()
+    .min(2)
+    .max(220)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens")
+    .optional(),
+  categoryId: z.string().uuid().optional(),
+  description: z.string().min(10).optional(),
+  isActive: z.boolean().optional(),
+  /** If provided, replaces all product media */
+  media: z.array(mediaItemSchema).optional(),
+  /** If provided, replaces all existing variants (legacy bulk) */
+  variants: z.array(variantSchema).min(1).optional(),
+});
+
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type MediaItemInput = z.infer<typeof mediaItemSchema>;

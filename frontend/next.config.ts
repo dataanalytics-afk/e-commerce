@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-    images: {
+  images: {
     remotePatterns: [
       {
         protocol: "https",
@@ -13,10 +13,15 @@ const nextConfig: NextConfig = {
         pathname: "/**",
       },
       {
-      protocol: "https",
-      hostname: "oltimo.co.in",
-      pathname: "/**",
-    },
+        protocol: "https",
+        hostname: "oltimo.co.in",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/**",
+      }
     ],
   },
   cacheComponents: true,

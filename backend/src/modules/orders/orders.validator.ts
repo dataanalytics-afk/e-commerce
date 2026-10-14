@@ -1,0 +1,29 @@
+import { z } from "zod";
+
+export const createOrderSchema = z.object({
+  shippingName: z.string().min(2).max(200),
+  shippingPhone: z.string().min(8).max(20),
+  shippingAddress: z.string().min(10).max(1000),
+  notes: z.string().max(1000).optional(),
+  items: z
+    .array(
+      z.object({
+        variantId: z.string().uuid(),
+        quantity: z.number().int().min(1).max(999),
+      }),
+    )
+    .min(1, "At least one item is required"),
+});
+
+export const updateOrderStatusSchema = z.object({
+  status: z.enum([
+    "pending",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ]),
+});
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;

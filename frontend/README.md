@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Oltimo E-commerce Frontend
+
+Next.js frontend for Oltimo Lubes & Chemicals — premium industrial & automotive lubricants, tyres and batteries.
+
+## Structure
+
+```
+frontend/
+├── app/
+│   ├── page.tsx                 # Home (composes sections)
+│   ├── layout.tsx               # Root layout + AuthProvider
+│   ├── login/page.tsx           # Login
+│   ├── signup/page.tsx          # Sign up
+│   └── dashboard/
+│       ├── customer/page.tsx    # Customer dashboard
+│       └── admin/page.tsx       # Admin dashboard
+├── components/                  # Reusable UI sections
+│   ├── Header.tsx
+│   ├── Footer.tsx
+│   ├── Hero.tsx
+│   ├── Stats.tsx
+│   ├── CategorySelector.tsx
+│   ├── ProductGrid.tsx
+│   ├── AboutSection.tsx
+│   ├── WhyUs.tsx
+│   ├── Certifications.tsx
+│   ├── Services.tsx
+│   └── CTA.tsx
+└── lib/
+    ├── data.ts                  # Products, categories, content
+    └── auth.tsx                 # Mock auth context (localStorage)
+```
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo Accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role     | Email                  | Password     |
+|----------|------------------------|--------------|
+| Admin    | admin@oltimo.co.in     | admin123     |
+| Customer | customer@example.com   | customer123  |
 
-## Learn More
+## Features
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Modular, scalable component architecture
+- Login / Signup with role-based redirects
+- Customer dashboard (orders, stats, quick actions)
+- Admin dashboard (overview, orders, products, customers)
+- Responsive design with Tailwind CSS v4
+- Mock authentication (ready to swap for real backend)

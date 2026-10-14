@@ -1,0 +1,286 @@
+import { eq } from "drizzle-orm";
+import { db } from "../../config/database.js";
+import { products, type NewProduct } from "./products.schema.js";
+import { productVariants } from "./product-variants.schema.js";
+import {
+  findProductMedia,
+  findVariantMedia,
+  replaceProductMedia,
+  replaceVariantMedia,
+  type MediaInput,
+} from "./product-media.repository.js";
+
+export async function createProductWithVariants(
+  productData: NewProduct,
+  variants: {
+    name: string;
+    price: number;
+    stock: number;
+    media?: MediaInput[];
+  }[],
+  productMediaItems: MediaInput[] = [],
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .insert(products)
+      .values(productData)
+      .returning();
+
+    const createdVariants = [];
+
+    for (const v of variants) {
+      const [variant] = await tx
+        .insert(productVariants)
+        .values({
+          name: v.name,
+          price: v.price,
+          stock: v.stock,
+          productId: product.id,
+        })
+        .returning();
+
+      if (v.media && v.media.length > 0) {
+        // insert variant media outside nested tx helper — use same connection via replace after commit
+        // We'll attach after transaction using returned ids
+        createdVariants.push({ ...variant, _pendingMedia: v.media });
+      } else {
+        createdVariants.push({ ...variant, _pendingMedia: [] as MediaInput[] });
+      }
+    }
+
+    return {
+      product,
+      variants: createdVariants,
+      productMediaItems,
+    };
+  }).then(async ({ product, variants, productMediaItems }) => {
+    if (productMediaItems.length > 0) {
+      await replaceProductMedia(product.id, productMediaItems);
+    }
+
+    const finalVariants = [];
+    for (const v of variants) {
+      const pending = (v as any)._pendingMedia as MediaInput[];
+      if (pending?.length) {
+        await replaceVariantMedia(v.id, pending);
+      }
+      const media = await findVariantMedia(v.id);
+      const { _pendingMedia, ...rest } = v as any;
+      finalVariants.push({ ...rest, media });
+    }
+
+    const media = await findProductMedia(product.id);
+    return { product: { ...product, media }, variants: finalVariants };
+  });
+}
+
+export async function findAllProducts() {
+  const rows = await db.select().from(products).orderBy(products.createdAt);
+
+  return Promise.all(
+    rows.map(async (product) => {
+      const variants = await db
+        .select()
+        .from(productVariants)
+        .where(eq(productVariants.productId, product.id));
+
+      const variantsWithMedia = await Promise.all(
+        variants.map(async (v) => ({
+          ...v,
+          media: await findVariantMedia(v.id),
+        })),
+      );
+
+      const media = await findProductMedia(product.id);
+      return { ...product, media, variants: variantsWithMedia };
+    }),
+  );
+}
+
+export async function findProductById(id: string) {
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, id))
+    .limit(1);
+
+  if (!product) return null;
+
+  const variants = await db
+    .select()
+    .from(productVariants)
+    .where(eq(productVariants.productId, id));
+
+  const variantsWithMedia = await Promise.all(
+    variants.map(async (v) => ({
+      ...v,
+      media: await findVariantMedia(v.id),
+    })),
+  );
+
+  const media = await findProductMedia(id);
+  return { ...product, media, variants: variantsWithMedia };
+}
+
+export async function findProductBySlug(slug: string) {
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(eq(products.slug, slug))
+    .limit(1);
+
+  return product ?? null;
+}
+
+export async function updateProductWithVariants(
+  id: string,
+  data: Partial<{
+    name: string;
+    slug: string;
+    categoryId: string;
+    description: string;
+    isActive: boolean;
+  }>,
+  variants?: { name: string; price: number; stock: number }[],
+  media?: MediaInput[],
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .update(products)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+
+    if (!product) return null;
+
+    let updatedVariants;
+
+    if (variants) {
+      await tx
+        .delete(productVariants)
+        .where(eq(productVariants.productId, id));
+
+      updatedVariants = await tx
+        .insert(productVariants)
+        .values(variants.map((v) => ({ ...v, productId: id })))
+        .returning();
+    } else {
+      updatedVariants = await tx
+        .select()
+        .from(productVariants)
+        .where(eq(productVariants.productId, id));
+    }
+
+    return { product, variants: updatedVariants };
+  }).then(async (result) => {
+    if (!result) return null;
+
+    if (media !== undefined) {
+      await replaceProductMedia(id, media);
+    }
+
+    const productMediaList = await findProductMedia(id);
+    const variantsWithMedia = await Promise.all(
+      result.variants.map(async (v) => ({
+        ...v,
+        media: await findVariantMedia(v.id),
+      })),
+    );
+
+    return {
+      product: { ...result.product, media: productMediaList },
+      variants: variantsWithMedia,
+    };
+  });
+}
+
+export async function deleteProductById(id: string) {
+  const [deleted] = await db
+    .delete(products)
+    .where(eq(products.id, id))
+    .returning({ id: products.id });
+
+  return deleted ?? null;
+}
+
+// ─── Variants ───────────────────────────────────────────────
+
+export async function findVariantsByProductId(productId: string) {
+  const variants = await db
+    .select()
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId));
+
+  return Promise.all(
+    variants.map(async (v) => ({
+      ...v,
+      media: await findVariantMedia(v.id),
+    })),
+  );
+}
+
+export async function findVariantById(variantId: string) {
+  const [row] = await db
+    .select()
+    .from(productVariants)
+    .where(eq(productVariants.id, variantId))
+    .limit(1);
+  if (!row) return null;
+  const media = await findVariantMedia(variantId);
+  return { ...row, media };
+}
+
+export async function createVariant(
+  productId: string,
+  data: { name: string; price: number; stock: number },
+  media: MediaInput[] = [],
+) {
+  const [row] = await db
+    .insert(productVariants)
+    .values({ ...data, productId })
+    .returning();
+
+  if (media.length > 0) {
+    await replaceVariantMedia(row.id, media);
+  }
+
+  const mediaRows = await findVariantMedia(row.id);
+  return { ...row, media: mediaRows };
+}
+
+export async function updateVariantById(
+  variantId: string,
+  data: Partial<{ name: string; price: number; stock: number }>,
+  media?: MediaInput[],
+) {
+  const [row] = await db
+    .update(productVariants)
+    .set({ ...data, updatedAt: new Date() })
+    .where(eq(productVariants.id, variantId))
+    .returning();
+
+  if (!row) return null;
+
+  if (media !== undefined) {
+    await replaceVariantMedia(variantId, media);
+  }
+
+  const mediaRows = await findVariantMedia(variantId);
+  return { ...row, media: mediaRows };
+}
+
+export async function deleteVariantById(variantId: string) {
+  const [row] = await db
+    .delete(productVariants)
+    .where(eq(productVariants.id, variantId))
+    .returning({ id: productVariants.id });
+  return row ?? null;
+}
+
+export async function countVariantsForProduct(productId: string) {
+  const rows = await db
+    .select({ id: productVariants.id })
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId));
+  return rows.length;
+}

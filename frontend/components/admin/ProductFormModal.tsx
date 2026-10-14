@@ -1,0 +1,235 @@
+"use client";
+
+import { FormEvent } from "react";
+import type { Category } from "@/lib/products";
+import { slugify } from "@/lib/products";
+import MediaUploader from "@/components/admin/MediaUploader";
+import type { FormState, VariantForm } from "@/components/admin/productTypes";
+import { emptyVariant } from "@/components/admin/productTypes";
+
+type Props = {
+  open: boolean;
+  editing: boolean;
+  form: FormState;
+  categories: Category[];
+  saving: boolean;
+  formError: string;
+  onClose: () => void;
+  onSubmit: (e: FormEvent) => void;
+  onChange: (patch: Partial<FormState>) => void;
+  onNameChange: (name: string) => void;
+  onVariantChange: (index: number, patch: Partial<VariantForm>) => void;
+  onAddVariant: () => void;
+  onRemoveVariant: (index: number) => void;
+};
+
+export default function ProductFormModal({
+  open,
+  editing,
+  form,
+  categories,
+  saving,
+  formError,
+  onClose,
+  onSubmit,
+  onChange,
+  onNameChange,
+  onVariantChange,
+  onAddVariant,
+  onRemoveVariant,
+}: Props) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white z-10">
+          <h3 className="font-bold text-lg text-gray-900">
+            {editing ? "Edit Product" : "Add Product"}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={onSubmit} className="px-6 py-5 space-y-4">
+          {formError && (
+            <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+              {formError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => onNameChange(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none"
+              placeholder="Automotive Lubricant 5L"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+            <input
+              required
+              value={form.slug}
+              onChange={(e) => onChange({ slug: slugify(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none font-mono text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+            <select
+              required
+              value={form.categoryId}
+              onChange={(e) => onChange({ categoryId: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none bg-white"
+            >
+              <option value="">Select category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-400">
+              Default: Batteries, Lubricants, Tyres (admin can add more)
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Description
+            </label>
+            <textarea
+              required
+              rows={3}
+              value={form.description}
+              onChange={(e) => onChange({ description: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none resize-none"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(e) => onChange({ isActive: e.target.checked })}
+              className="rounded border-gray-300 text-amber-500 focus:ring-amber-500"
+            />
+            Active (visible to customers)
+          </label>
+
+          <MediaUploader
+            folder="products"
+            label="Product images & videos"
+            value={form.media}
+            onChange={(media) => onChange({ media })}
+          />
+
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <label className="text-sm font-medium text-gray-700">Variants</label>
+              <button
+                type="button"
+                onClick={onAddVariant}
+                className="text-xs text-amber-600 font-medium hover:underline"
+              >
+                + Add variant
+              </button>
+            </div>
+            <div className="space-y-3">
+              {form.variants.map((v, i) => (
+                <div
+                  key={v.id ?? `new-${i}`}
+                  className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-3"
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-semibold text-gray-500">
+                      Variant {i + 1}
+                      {v.id ? " · existing" : " · new"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveVariant(i)}
+                      disabled={form.variants.length === 1}
+                      className="text-xs text-red-500 disabled:opacity-30 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-xs text-gray-500">Name</label>
+                      <input
+                        value={v.name}
+                        onChange={(e) => onVariantChange(i, { name: e.target.value })}
+                        className="w-full px-2 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500">Price (₹)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={v.priceRupees}
+                        onChange={(e) =>
+                          onVariantChange(i, { priceRupees: e.target.value })
+                        }
+                        className="w-full px-2 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500">Stock</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={v.stock}
+                        onChange={(e) => onVariantChange(i, { stock: e.target.value })}
+                        className="w-full px-2 py-1.5 rounded-lg border border-gray-300 text-sm outline-none focus:ring-1 focus:ring-amber-500"
+                      />
+                    </div>
+                  </div>
+
+                  <MediaUploader
+                    folder="variants"
+                    label="Variant images & videos"
+                    value={v.media}
+                    onChange={(media) => onVariantChange(i, { media })}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-semibold"
+            >
+              {saving ? "Saving…" : editing ? "Update" : "Create"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
