@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Header from "@/components/Header";
@@ -85,6 +85,13 @@ export default function OrderDetailPage() {
   }
 
   return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-gray-400 animate-pulse">
+          Loading order…
+        </div>
+      }
+    >
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
@@ -186,5 +193,6 @@ export default function OrderDetailPage() {
       </main>
       <Footer />
     </div>
+    </Suspense>
   );
 }
