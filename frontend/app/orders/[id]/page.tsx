@@ -15,7 +15,6 @@ import {
 } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
 import { useToast } from "@/lib/toast";
-import { ApiError } from "@/lib/api";
 
 const STATUSES: OrderStatus[] = [
   "pending",
@@ -26,10 +25,25 @@ const STATUSES: OrderStatus[] = [
 ];
 
 export default function OrderDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-gray-400 animate-pulse">
+          Loading order…
+        </div>
+      }
+    >
+      <OrderDetailContent />
+    </Suspense>
+  );
+}
+
+function OrderDetailContent() {
   const { id } = useParams<{ id: string }>();
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { success, error: toastError } = useToast();
+
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -37,13 +51,15 @@ export default function OrderDetailPage() {
 
   const load = useCallback(async () => {
     if (!id) return;
+
     setLoading(true);
     setErr("");
+
     try {
       const data = await fetchOrderById(id);
       setOrder(data);
-    } catch (e: any) {
-      setErr(e.message || "Order not found");
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Order not found");
       setOrder(null);
     } finally {
       setLoading(false);
@@ -55,19 +71,27 @@ export default function OrderDetailPage() {
       router.replace(`/login?next=/orders/${id}`);
       return;
     }
-    if (user) load();
+
+    if (user) {
+      load();
+    }
   }, [user, isLoading, load, router, id]);
 
   const onStatus = async (status: OrderStatus) => {
     if (!order) return;
-    if (status === "cancelled" && !confirm("Cancel this order?")) return;
+
+    if (status === "cancelled" && !confirm("Cancel this order?")) {
+      return;
+    }
+
     setUpdating(true);
+
     try {
       const updated = await updateOrderStatus(order.id, status);
       setOrder(updated);
       success(`Status updated to ${status}`);
-    } catch (e: any) {
-      toastError(e.message || "Update failed");
+    } catch (e: unknown) {
+      toastError(e instanceof Error ? e.message : "Update failed");
     } finally {
       setUpdating(false);
     }
@@ -85,15 +109,9 @@ export default function OrderDetailPage() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center text-gray-400 animate-pulse">
-          Loading order…
-        </div>
-      }
-    >
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
+
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
         <Link
           href={backHref}
@@ -112,13 +130,16 @@ export default function OrderDetailPage() {
               <div className="flex flex-wrap justify-between gap-3 mb-4">
                 <div>
                   <h1 className="text-xl font-bold text-gray-900">Order</h1>
+
                   <p className="font-mono text-xs text-gray-400 mt-1 break-all">
                     {order.id}
                   </p>
+
                   <p className="text-sm text-gray-500 mt-1">
                     {new Date(order.createdAt).toLocaleString()}
                   </p>
                 </div>
+
                 <span
                   className={`h-fit px-3 py-1 rounded-full text-xs font-medium capitalize ${statusColor(order.status)}`}
                 >
@@ -128,7 +149,10 @@ export default function OrderDetailPage() {
 
               {user?.role === "admin" && (
                 <div className="mb-4">
-                  <label className="text-xs text-gray-500">Update status</label>
+                  <label className="text-xs text-gray-500">
+                    Update status
+                  </label>
+
                   <select
                     disabled={updating}
                     value={order.status}
@@ -149,11 +173,14 @@ export default function OrderDetailPage() {
               <h2 className="text-sm font-semibold text-gray-700 mb-2">
                 Shipping
               </h2>
+
               <p className="text-sm text-gray-800">{order.shippingName}</p>
               <p className="text-sm text-gray-600">{order.shippingPhone}</p>
+
               <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">
                 {order.shippingAddress}
               </p>
+
               {order.notes && (
                 <p className="text-sm text-gray-500 mt-2 italic">
                   Note: {order.notes}
@@ -162,7 +189,10 @@ export default function OrderDetailPage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <h2 className="text-sm font-semibold text-gray-700 mb-3">Items</h2>
+              <h2 className="text-sm font-semibold text-gray-700 mb-3">
+                Items
+              </h2>
+
               <ul className="divide-y divide-gray-100">
                 {order.items.map((item) => (
                   <li
@@ -173,16 +203,19 @@ export default function OrderDetailPage() {
                       <div className="font-medium text-gray-900">
                         {item.productName}
                       </div>
+
                       <div className="text-gray-500">
                         {item.variantName} × {item.quantity}
                       </div>
                     </div>
+
                     <div className="font-semibold text-gray-900 shrink-0">
                       ₹{toRupees(item.lineTotal).toLocaleString()}
                     </div>
                   </li>
                 ))}
               </ul>
+
               <div className="border-t border-gray-100 pt-3 mt-2 flex justify-between font-bold text-gray-900">
                 <span>Total</span>
                 <span>₹{toRupees(order.total).toLocaleString()}</span>
@@ -191,8 +224,8 @@ export default function OrderDetailPage() {
           </div>
         )}
       </main>
+
       <Footer />
     </div>
-    </Suspense>
   );
 }
