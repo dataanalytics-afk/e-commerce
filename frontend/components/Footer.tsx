@@ -45,6 +45,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/checkout" className="hover:text-amber-400 transition">
+                  Cart
+                </Link>
+              </li>
+              <li>
                 <Link href="/login" className="hover:text-amber-400 transition">
                   Login
                 </Link>

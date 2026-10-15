@@ -6,28 +6,16 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import ProductsManager from "@/components/admin/ProductsManager";
 import OrdersManager from "@/components/admin/OrdersManager";
+import CategoriesManager from "@/components/admin/CategoriesManager";
+import AdminOverview from "@/components/admin/AdminOverview";
 
-const mockOrders = [
-  { id: "ORD-1001", customer: "Rahul Sharma", date: "2026-09-15", status: "Delivered", total: 2499 },
-  { id: "ORD-1002", customer: "Priya Patel", date: "2026-10-01", status: "Shipped", total: 3899 },
-  { id: "ORD-1003", customer: "Amit Kumar", date: "2026-10-10", status: "Processing", total: 1299 },
-  { id: "ORD-1004", customer: "Sneha Reddy", date: "2026-10-12", status: "Processing", total: 4599 },
-];
-
-const mockCustomers = [
-  { id: "1", name: "Rahul Sharma", email: "rahul@example.com", orders: 3 },
-  { id: "2", name: "Priya Patel", email: "priya@example.com", orders: 1 },
-  { id: "3", name: "Amit Kumar", email: "amit@example.com", orders: 2 },
-  { id: "4", name: "Sneha Reddy", email: "sneha@example.com", orders: 1 },
-];
-
-type Tab = "overview" | "orders" | "products" | "customers";
+type Tab = "overview" | "orders" | "products" | "categories";
 
 const NAV: { key: Tab; label: string; icon: string }[] = [
   { key: "overview", label: "Overview", icon: "📊" },
   { key: "products", label: "Products", icon: "📦" },
+  { key: "categories", label: "Categories", icon: "🏷️" },
   { key: "orders", label: "Orders", icon: "🛒" },
-  { key: "customers", label: "Customers", icon: "👥" },
 ];
 
 export default function AdminDashboard() {
@@ -56,7 +44,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen flex bg-gray-100">
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 lg:hidden"
@@ -64,7 +51,6 @@ export default function AdminDashboard() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-gray-900 text-white flex flex-col transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -118,15 +104,14 @@ export default function AdminDashboard() {
         </div>
       </aside>
 
-      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 sm:px-6 py-3 flex items-center gap-3">
+        <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
           <button
             type="button"
-            className="lg:hidden p-2 rounded-lg hover:bg-gray-100"
+            className="lg:hidden p-2 text-gray-600"
             onClick={() => setSidebarOpen(true)}
           >
-            <svg className="w-6 h-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -137,97 +122,10 @@ export default function AdminDashboard() {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">
-          {tab === "overview" && (
-            <div className="space-y-6 max-w-5xl">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { label: "Orders", value: mockOrders.length },
-                  {
-                    label: "Revenue",
-                    value: `₹${mockOrders.reduce((s, o) => s + o.total, 0).toLocaleString()}`,
-                    accent: true,
-                  },
-                  { label: "Customers", value: mockCustomers.length },
-                  { label: "Categories", value: "3+" },
-                ].map((card) => (
-                  <div
-                    key={card.label}
-                    className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm"
-                  >
-                    <div className="text-sm text-gray-500 mb-1">{card.label}</div>
-                    <div
-                      className={`text-2xl font-bold ${
-                        card.accent ? "text-amber-600" : "text-gray-900"
-                      }`}
-                    >
-                      {card.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100 font-semibold text-gray-900">
-                  Recent orders
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 text-left text-gray-500">
-                      <tr>
-                        <th className="px-5 py-3 font-medium">Order</th>
-                        <th className="px-5 py-3 font-medium">Customer</th>
-                        <th className="px-5 py-3 font-medium">Status</th>
-                        <th className="px-5 py-3 font-medium text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {mockOrders.map((o) => (
-                        <tr key={o.id} className="hover:bg-gray-50">
-                          <td className="px-5 py-3 font-medium text-gray-900">{o.id}</td>
-                          <td className="px-5 py-3 text-gray-600">{o.customer}</td>
-                          <td className="px-5 py-3">
-                            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
-                              {o.status}
-                            </span>
-                          </td>
-                          <td className="px-5 py-3 text-right font-semibold">
-                            ₹{o.total.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
+          {tab === "overview" && <AdminOverview />}
           {tab === "products" && <ProductsManager />}
-
-       {tab === "orders" && <OrdersManager />}
-
-          {tab === "customers" && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden max-w-3xl">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-left text-gray-500">
-                  <tr>
-                    <th className="px-6 py-3 font-medium">Name</th>
-                    <th className="px-6 py-3 font-medium">Email</th>
-                    <th className="px-6 py-3 font-medium text-right">Orders</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {mockCustomers.map((c) => (
-                    <tr key={c.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-3 font-medium">{c.name}</td>
-                      <td className="px-6 py-3 text-gray-600">{c.email}</td>
-                      <td className="px-6 py-3 text-right">{c.orders}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {tab === "categories" && <CategoriesManager />}
+          {tab === "orders" && <OrdersManager />}
         </main>
       </div>
     </div>

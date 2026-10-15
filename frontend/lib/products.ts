@@ -11,7 +11,7 @@ export type MediaItem = {
 export type ProductVariant = {
   id?: string;
   name: string;
-  price: number; // paise from API
+  price: number;
   stock: number;
   media?: MediaItem[];
 };
@@ -61,6 +61,13 @@ export async function fetchProduct(id: string): Promise<Product> {
   return res.data;
 }
 
+export async function fetchProductBySlug(slug: string): Promise<Product> {
+  const res = await api<{ success: boolean; data: Product }>(
+    `/products/${slug}`,
+  );
+  return res.data;
+}
+
 export async function createProduct(data: ProductFormInput): Promise<Product> {
   const res = await api<{ success: boolean; data: Product }>("/products", {
     method: "POST",
@@ -73,10 +80,10 @@ export async function updateProduct(
   id: string,
   data: Partial<ProductFormInput>,
 ): Promise<Product> {
-  const res = await api<{ success: boolean; data: Product }>(`/products/${id}`, {
-    method: "PATCH",
-    body: data,
-  });
+  const res = await api<{ success: boolean; data: Product }>(
+    `/products/${id}`,
+    { method: "PATCH", body: data },
+  );
   return res.data;
 }
 
@@ -91,7 +98,9 @@ export type VariantInput = {
   media?: MediaItem[];
 };
 
-export async function fetchVariants(productId: string): Promise<ProductVariant[]> {
+export async function fetchVariants(
+  productId: string,
+): Promise<ProductVariant[]> {
   const res = await api<{ success: boolean; data: ProductVariant[] }>(
     `/products/${productId}/variants`,
   );
@@ -150,4 +159,30 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
+}
+
+export async function createCategory(data: {
+  name: string;
+  slug: string;
+}): Promise<Category> {
+  const res = await api<{ success: boolean; data: Category }>("/categories", {
+    method: "POST",
+    body: data,
+  });
+  return res.data;
+}
+
+export async function updateCategory(
+  id: string,
+  data: Partial<{ name: string; slug: string }>,
+): Promise<Category> {
+  const res = await api<{ success: boolean; data: Category }>(
+    `/categories/${id}`,
+    { method: "PATCH", body: data },
+  );
+  return res.data;
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  await api(`/categories/${id}`, { method: "DELETE" });
 }

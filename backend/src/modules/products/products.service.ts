@@ -192,3 +192,11 @@ export async function removeVariant(productId: string, variantId: string) {
   }
   return deleted;
 }
+
+export async function getProductBySlug(slug: string) {
+  const base = await findProductBySlug(slug);
+  if (!base) {
+    throw new ProductError("Product not found", 404);
+  }
+  return getProductById(base.id);
+}

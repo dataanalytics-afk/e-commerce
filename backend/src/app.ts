@@ -13,6 +13,7 @@ import categoryRoutes from "./modules/categories/categories.routes.js";
 import { httpLogger } from "./middlewares/http-logger.js";
 import uploadRoutes from "./modules/upload/upload.routes.js";
 import orderRoutes from "./modules/orders/orders.routes.js";
+import addressesRoutes from "./modules/addresses/addresses.routes.js"
 
 export const app = express();
 
@@ -45,5 +46,6 @@ app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/upload", uploadRoutes);
 app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/addresses", addressesRoutes);
 
 app.use(errorMiddleware);

@@ -13,6 +13,7 @@ import {
   deleteProduct,
   getAllProducts,
   getProductById,
+  getProductBySlug,
   listVariants,
   removeVariant,
   updateProduct,
@@ -60,8 +61,14 @@ export const getAllProductsController: RequestHandler = async (_req, res, next) 
 
 export const getProductByIdController: RequestHandler = async (req, res, next) => {
   try {
-    const id = String(req.params.id);
-    const product = await getProductById(id);
+    const idOrSlug = String(req.params.id);
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        idOrSlug,
+      );
+    const product = isUuid
+      ? await getProductById(idOrSlug)
+      : await getProductBySlug(idOrSlug);
     res.status(200).json({ success: true, data: product });
   } catch (error) {
     next(error);

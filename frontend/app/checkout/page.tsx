@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
@@ -9,37 +9,153 @@ import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { placeOrder } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
+import { ApiError } from "@/lib/api";
+import { useToast } from "@/lib/toast";
+import {
+  createAddress,
+  deleteAddress,
+  fetchAddresses,
+  formatAddress,
+  updateAddress,
+  type Address,
+} from "@/lib/addresses";
 
 export default function CheckoutPage() {
   const { user, isLoading } = useAuth();
   const { items, totalPaise, clear, setQuantity, removeItem } = useCart();
   const router = useRouter();
+  const { success, error: toastError } = useToast();
 
-  const [shippingName, setShippingName] = useState("");
-  const [shippingPhone, setShippingPhone] = useState("");
-  const [shippingAddress, setShippingAddress] = useState("");
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loadingAddr, setLoadingAddr] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+
+  const [label, setLabel] = useState("Home");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [line1, setLine1] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [savingAddr, setSavingAddr] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    { field: string; message: string }[]
+  >([]);
+
+  const loadAddresses = useCallback(async () => {
+    if (!user) {
+      setLoadingAddr(false);
+      return;
+    }
+    setLoadingAddr(true);
+    try {
+      const list = await fetchAddresses();
+      setAddresses(list);
+      const def = list.find((a) => a.isDefault) ?? list[0] ?? null;
+      setSelectedId(def?.id ?? null);
+      setShowForm(list.length === 0);
+    } catch {
+      setAddresses([]);
+      setShowForm(true);
+    } finally {
+      setLoadingAddr(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!isLoading) loadAddresses();
+  }, [isLoading, loadAddresses]);
+
+  useEffect(() => {
+    if (user && showForm && !fullName) {
+      setFullName(
+        [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
+      );
+      setPhone(user.phone || "");
+    }
+  }, [user, showForm, fullName]);
+
+  const selected = addresses.find((a) => a.id === selectedId) ?? null;
+
+  const onSaveAddress = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSavingAddr(true);
+    try {
+      const created = await createAddress({
+        label: label.trim() || "Home",
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        line1: line1.trim(),
+        city: city.trim() || null,
+        state: state.trim() || null,
+        pincode: pincode.trim() || null,
+        isDefault: addresses.length === 0,
+      });
+      success("Address saved");
+      setShowForm(false);
+      setLine1("");
+      setCity("");
+      setState("");
+      setPincode("");
+      await loadAddresses();
+      setSelectedId(created.id);
+    } catch (err: any) {
+      toastError(err.message || "Could not save address");
+    } finally {
+      setSavingAddr(false);
+    }
+  };
+
+  const onDelete = async (id: string) => {
+    if (!confirm("Delete this address?")) return;
+    try {
+      await deleteAddress(id);
+      success("Address deleted");
+      await loadAddresses();
+    } catch (err: any) {
+      toastError(err.message || "Delete failed");
+    }
+  };
+
+  const onSetDefault = async (id: string) => {
+    try {
+      await updateAddress(id, { isDefault: true });
+      await loadAddresses();
+      setSelectedId(id);
+    } catch (err: any) {
+      toastError(err.message || "Failed");
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) {
-      router.push("/login");
+      router.push("/login?next=/checkout");
       return;
     }
     if (items.length === 0) {
       setError("Cart is empty");
       return;
     }
+    if (!selected) {
+      setShowForm(true);
+      setError("Please select or add a delivery address");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
+    setFieldErrors([]);
     try {
-      await placeOrder({
-        shippingName: shippingName.trim(),
-        shippingPhone: shippingPhone.trim(),
-        shippingAddress: shippingAddress.trim(),
+      const order = await placeOrder({
+        shippingName: selected.fullName,
+        shippingPhone: selected.phone,
+        shippingAddress: formatAddress(selected),
         notes: notes.trim() || undefined,
         items: items.map((i) => ({
           variantId: i.variantId,
@@ -47,158 +163,363 @@ export default function CheckoutPage() {
         })),
       });
       clear();
-      router.push("/dashboard/customer");
-    } catch (err: any) {
-      setError(err.message || "Failed to place order");
+      success("Order placed successfully!");
+      router.push(`/orders/${order.id}`);
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setFieldErrors(err.errors);
+        toastError(err.message);
+      } else {
+        const msg =
+          err instanceof Error ? err.message : "Failed to place order";
+        setError(msg);
+        toastError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (isLoading) {
+  if (isLoading || (user && loadingAddr)) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-400">
-        Loading…
+        Loading checkout…
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background,#f8f7f4)]">
       <Header />
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Checkout</h1>
+      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 md:py-10">
+        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 tracking-tight">
+          Checkout
+        </h1>
+        <p className="text-sm text-gray-500 mb-8">
+          Choose delivery address and place order
+        </p>
 
         {items.length === 0 ? (
-          <div className="bg-white rounded-2xl border p-10 text-center text-gray-500">
-            Your cart is empty.{" "}
-            <Link href="/#products" className="text-amber-600 font-medium">
-              Browse products
+          <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
+            <p className="text-gray-500 mb-4">Your cart is empty.</p>
+            <Link
+              href="/#products"
+              className="inline-flex px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-semibold"
+            >
+              Continue shopping
             </Link>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-3 space-y-4">
-              <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-                <h2 className="font-semibold text-gray-900">Cart</h2>
-                {items.map((item) => (
-                  <div
-                    key={item.variantId}
-                    className="flex gap-3 items-center border-b border-gray-100 pb-3 last:border-0"
-                  >
-                    <div className="w-14 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
-                      {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.image}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      ) : null}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm text-gray-900 truncate">
-                        {item.productName}
-                      </div>
-                      <div className="text-xs text-gray-500">{item.variantName}</div>
-                      <div className="text-sm text-amber-600 font-semibold">
-                        ₹{toRupees(item.unitPrice).toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min={1}
-                        value={item.quantity}
-                        onChange={(e) =>
-                          setQuantity(
-                            item.variantId,
-                            parseInt(e.target.value, 10) || 1,
-                          )
-                        }
-                        className="w-14 px-2 py-1 rounded-lg border text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.variantId)}
-                        className="text-xs text-red-500"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                <div className="text-right font-bold text-gray-900 pt-2">
-                  Total: ₹{toRupees(totalPaise).toLocaleString()}
+          <form
+            onSubmit={handleSubmit}
+            className="grid lg:grid-cols-5 gap-6 lg:gap-8"
+          >
+            <div className="lg:col-span-3 space-y-5">
+              {/* Addresses */}
+              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
+                  <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+                      1
+                    </span>
+                    Delivery address
+                  </h2>
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => setShowForm((v) => !v)}
+                      className="text-sm font-medium text-amber-600 hover:underline"
+                    >
+                      {showForm ? "Cancel" : "+ New address"}
+                    </button>
+                  )}
                 </div>
-              </div>
+
+                <div className="p-5 space-y-3">
+                  {!user ? (
+                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+                      Please{" "}
+                      <Link
+                        href="/login?next=/checkout"
+                        className="font-semibold underline"
+                      >
+                        log in
+                      </Link>{" "}
+                      to checkout. Cart is saved.
+                    </p>
+                  ) : (
+                    <>
+                      {addresses.map((a) => (
+                        <label
+                          key={a.id}
+                          className={`block rounded-xl border p-4 cursor-pointer transition ${
+                            selectedId === a.id
+                              ? "border-amber-500 bg-amber-50/50 ring-1 ring-amber-400/30"
+                              : "border-gray-200 hover:border-gray-300"
+                          }`}
+                        >
+                          <div className="flex gap-3">
+                            <input
+                              type="radio"
+                              name="address"
+                              checked={selectedId === a.id}
+                              onChange={() => setSelectedId(a.id)}
+                              className="mt-1 accent-amber-500"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-gray-900">
+                                  {a.fullName}
+                                </span>
+                                <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                                  {a.label || "Home"}
+                                </span>
+                                {a.isDefault && (
+                                  <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded bg-green-100 text-green-700">
+                                    Default
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-600 mt-0.5">
+                                {a.phone}
+                              </p>
+                              <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+                                {formatAddress(a)}
+                              </p>
+                              <div className="flex gap-3 mt-2">
+                                {!a.isDefault && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSetDefault(a.id)}
+                                    className="text-xs text-amber-600 font-medium hover:underline"
+                                  >
+                                    Make default
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => onDelete(a.id)}
+                                  className="text-xs text-red-500 font-medium hover:underline"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </label>
+                      ))}
+
+                      {showForm && (
+                        <div className="rounded-xl border border-dashed border-gray-300 p-4 space-y-3 bg-gray-50/50">
+                          <p className="text-sm font-medium text-gray-800">
+                            Add new address
+                          </p>
+                          <div className="grid sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-xs text-gray-500">
+                                Label
+                              </label>
+                              <input
+                                value={label}
+                                onChange={(e) => setLabel(e.target.value)}
+                                className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                                placeholder="Home / Office"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs text-gray-500">
+                                Full name
+                              </label>
+                              <input
+                                required
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-xs text-gray-500">Phone</label>
+                            <input
+                              required
+                              value={phone}
+                              onChange={(e) => setPhone(e.target.value)}
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-gray-500">
+                              Address line
+                            </label>
+                            <textarea
+                              required
+                              minLength={5}
+                              rows={2}
+                              value={line1}
+                              onChange={(e) => setLine1(e.target.value)}
+                              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm resize-none"
+                              placeholder="House, street, area"
+                            />
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <input
+                              value={city}
+                              onChange={(e) => setCity(e.target.value)}
+                              placeholder="City"
+                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                            />
+                            <input
+                              value={state}
+                              onChange={(e) => setState(e.target.value)}
+                              placeholder="State"
+                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                            />
+                            <input
+                              value={pincode}
+                              onChange={(e) => setPincode(e.target.value)}
+                              placeholder="PIN"
+                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled={savingAddr}
+                            onClick={onSaveAddress}
+                            className="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
+                          >
+                            {savingAddr ? "Saving…" : "Save address"}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </section>
+
+              {/* Cart */}
+              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100">
+                  <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+                      2
+                    </span>
+                    Order summary
+                  </h2>
+                </div>
+                <div className="divide-y divide-gray-50">
+                  {items.map((item) => (
+                    <div
+                      key={item.variantId}
+                      className="flex gap-3 items-center px-5 py-4"
+                    >
+                      <div className="w-16 h-16 rounded-xl bg-gray-50 border overflow-hidden shrink-0">
+                        {item.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.image}
+                            alt=""
+                            className="w-full h-full object-contain p-1"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm text-gray-900 truncate">
+                          {item.productName}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {item.variantName}
+                        </div>
+                        <div className="text-sm text-amber-600 font-semibold">
+                          ₹{toRupees(item.unitPrice).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center rounded-lg border border-gray-200 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity(item.variantId, item.quantity - 1)
+                            }
+                            className="px-2.5 py-1.5 font-bold"
+                          >
+                            −
+                          </button>
+                          <span className="px-2 text-sm font-semibold tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuantity(item.variantId, item.quantity + 1)
+                            }
+                            className="px-2.5 py-1.5 font-bold"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.variantId)}
+                          className="text-xs text-red-500"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-5 space-y-4 h-fit"
-            >
-              <h2 className="font-semibold text-gray-900">Shipping</h2>
-              {!user && (
-                <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                  Please{" "}
-                  <Link href="/login" className="font-semibold underline">
-                    log in
-                  </Link>{" "}
-                  to place an order.
-                </p>
-              )}
-              {error && (
-                <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-                  {error}
-                </p>
-              )}
-              <div>
-                <label className="text-xs text-gray-500">Full name</label>
-                <input
-                  required
-                  value={shippingName}
-                  onChange={(e) => setShippingName(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-amber-500"
-                  defaultValue={user?.firstName}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-500">Phone</label>
-                <input
-                  required
-                  value={shippingPhone}
-                  onChange={(e) => setShippingPhone(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-500">Address</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={shippingAddress}
-                  onChange={(e) => setShippingAddress(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-amber-500 resize-none"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-500">Notes (optional)</label>
+            <div className="lg:col-span-2">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4 lg:sticky lg:top-24">
+                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+                    3
+                  </span>
+                  Price details
+                </h2>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Items total</span>
+                    <span>₹{toRupees(totalPaise).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-gray-600">
+                    <span>Delivery</span>
+                    <span className="text-green-600 font-medium">Free</span>
+                  </div>
+                  <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
+                    <span>Total</span>
+                    <span>₹{toRupees(totalPaise).toLocaleString()}</span>
+                  </div>
+                </div>
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-300 outline-none focus:ring-2 focus:ring-amber-500"
+                  placeholder="Order notes (optional)"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm"
                 />
+                {error && (
+                  <div className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                    {error}
+                    {fieldErrors.map((fe, i) => (
+                      <div key={i} className="text-xs mt-1">
+                        {fe.field}: {fe.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting || !user || !selected}
+                  className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/25"
+                >
+                  {submitting ? "Placing order…" : "Place order"}
+                </button>
               </div>
-              <button
-                type="submit"
-                disabled={submitting || !user}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold"
-              >
-                {submitting ? "Placing order…" : "Place order"}
-              </button>
-            </form>
-          </div>
+            </div>
+          </form>
         )}
       </main>
       <Footer />

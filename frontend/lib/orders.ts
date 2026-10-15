@@ -58,6 +58,11 @@ export async function fetchAllOrders(): Promise<Order[]> {
   return res.data;
 }
 
+export async function fetchOrderById(id: string): Promise<Order> {
+  const res = await api<{ success: boolean; data: Order }>(`/orders/${id}`);
+  return res.data;
+}
+
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus,

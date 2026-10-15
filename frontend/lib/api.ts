@@ -5,9 +5,26 @@ type ApiOptions = {
   method?: string;
   body?: unknown;
   token?: string | null;
-  /** Skip auto token attach (e.g. login/register/refresh) */
   skipAuth?: boolean;
 };
+
+export type ApiFieldError = { field: string; message: string };
+
+export class ApiError extends Error {
+  status: number;
+  errors: ApiFieldError[];
+
+  constructor(
+    message: string,
+    status: number,
+    errors: ApiFieldError[] = [],
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.errors = errors;
+  }
+}
 
 function getStoredAccessToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -43,13 +60,9 @@ async function tryRefreshAccessToken(): Promise<string | null> {
         return null;
       }
 
-      const newAccess: string = data.data.accessToken;
-      const newRefresh: string = data.data.refreshToken;
-
-      localStorage.setItem("oltimo_token", newAccess);
-      localStorage.setItem("oltimo_refresh_token", newRefresh);
-
-      return newAccess;
+      localStorage.setItem("oltimo_token", data.data.accessToken);
+      localStorage.setItem("oltimo_refresh_token", data.data.refreshToken);
+      return data.data.accessToken as string;
     } catch {
       return null;
     } finally {
@@ -70,13 +83,8 @@ export async function api<T>(
     "Content-Type": "application/json",
   };
 
-  const authToken = skipAuth
-    ? null
-    : (token ?? getStoredAccessToken());
-
-  if (authToken) {
-    headers["Authorization"] = `Bearer ${authToken}`;
-  }
+  const authToken = skipAuth ? null : (token ?? getStoredAccessToken());
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
 
   let res = await fetch(`${API_BASE}${endpoint}`, {
     method,
@@ -84,11 +92,7 @@ export async function api<T>(
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  if (
-    res.status === 401 &&
-    !skipAuth &&
-    !endpoint.startsWith("/auth/")
-  ) {
+  if (res.status === 401 && !skipAuth && !endpoint.startsWith("/auth/")) {
     const newToken = await tryRefreshAccessToken();
     if (newToken) {
       headers["Authorization"] = `Bearer ${newToken}`;
@@ -100,10 +104,17 @@ export async function api<T>(
     }
   }
 
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(data.message || "Something went wrong");
+    const errors: ApiFieldError[] = Array.isArray(data.errors)
+      ? data.errors
+      : [];
+    throw new ApiError(
+      data.message || "Something went wrong",
+      res.status,
+      errors,
+    );
   }
 
   return data as T;

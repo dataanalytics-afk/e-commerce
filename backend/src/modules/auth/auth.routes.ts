@@ -8,12 +8,13 @@ import {
   registerController,
 } from "./auth.controller.js";
 import { authenticate } from "../../middlewares/auth.middleware.js";
+import { authRateLimit } from "../../middlewares/ratelimit.middleware.js";
 
 const router = Router();
 
-router.post("/register", registerController);
-router.post("/login", loginController);
-router.post("/refresh", refreshController);
+router.post("/register", authRateLimit, registerController);
+router.post("/login", authRateLimit, loginController);
+router.post("/refresh", authRateLimit, refreshController);
 router.post("/logout", logoutController);
 router.post("/logout-all", authenticate, logoutAllController);
 

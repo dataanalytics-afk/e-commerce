@@ -1,0 +1,190 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { useAuth } from "@/lib/auth";
+import {
+  fetchOrderById,
+  statusColor,
+  updateOrderStatus,
+  type Order,
+  type OrderStatus,
+} from "@/lib/orders";
+import { toRupees } from "@/lib/products";
+import { useToast } from "@/lib/toast";
+import { ApiError } from "@/lib/api";
+
+const STATUSES: OrderStatus[] = [
+  "pending",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+export default function OrderDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const { success, error: toastError } = useToast();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const [updating, setUpdating] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    setErr("");
+    try {
+      const data = await fetchOrderById(id);
+      setOrder(data);
+    } catch (e: any) {
+      setErr(e.message || "Order not found");
+      setOrder(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.replace(`/login?next=/orders/${id}`);
+      return;
+    }
+    if (user) load();
+  }, [user, isLoading, load, router, id]);
+
+  const onStatus = async (status: OrderStatus) => {
+    if (!order) return;
+    if (status === "cancelled" && !confirm("Cancel this order?")) return;
+    setUpdating(true);
+    try {
+      const updated = await updateOrderStatus(order.id, status);
+      setOrder(updated);
+      success(`Status updated to ${status}`);
+    } catch (e: any) {
+      toastError(e.message || "Update failed");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const backHref =
+    user?.role === "admin" ? "/dashboard/admin" : "/dashboard/customer";
+
+  if (isLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-400 animate-pulse">
+        Loading order…
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gray-50">
+      <Header />
+      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
+        <Link
+          href={backHref}
+          className="text-sm text-amber-600 font-medium hover:underline mb-6 inline-block"
+        >
+          ← Back to dashboard
+        </Link>
+
+        {err || !order ? (
+          <div className="bg-white rounded-2xl border p-10 text-center text-gray-500">
+            {err || "Order not found"}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+              <div className="flex flex-wrap justify-between gap-3 mb-4">
+                <div>
+                  <h1 className="text-xl font-bold text-gray-900">Order</h1>
+                  <p className="font-mono text-xs text-gray-400 mt-1 break-all">
+                    {order.id}
+                  </p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    {new Date(order.createdAt).toLocaleString()}
+                  </p>
+                </div>
+                <span
+                  className={`h-fit px-3 py-1 rounded-full text-xs font-medium capitalize ${statusColor(order.status)}`}
+                >
+                  {order.status}
+                </span>
+              </div>
+
+              {user?.role === "admin" && (
+                <div className="mb-4">
+                  <label className="text-xs text-gray-500">Update status</label>
+                  <select
+                    disabled={updating}
+                    value={order.status}
+                    onChange={(e) =>
+                      onStatus(e.target.value as OrderStatus)
+                    }
+                    className="mt-1 block w-full sm:w-48 text-sm rounded-xl border border-gray-300 px-3 py-2 bg-white"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <h2 className="text-sm font-semibold text-gray-700 mb-2">
+                Shipping
+              </h2>
+              <p className="text-sm text-gray-800">{order.shippingName}</p>
+              <p className="text-sm text-gray-600">{order.shippingPhone}</p>
+              <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">
+                {order.shippingAddress}
+              </p>
+              {order.notes && (
+                <p className="text-sm text-gray-500 mt-2 italic">
+                  Note: {order.notes}
+                </p>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+              <h2 className="text-sm font-semibold text-gray-700 mb-3">Items</h2>
+              <ul className="divide-y divide-gray-100">
+                {order.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="py-3 flex justify-between gap-4 text-sm"
+                  >
+                    <div>
+                      <div className="font-medium text-gray-900">
+                        {item.productName}
+                      </div>
+                      <div className="text-gray-500">
+                        {item.variantName} × {item.quantity}
+                      </div>
+                    </div>
+                    <div className="font-semibold text-gray-900 shrink-0">
+                      ₹{toRupees(item.lineTotal).toLocaleString()}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="border-t border-gray-100 pt-3 mt-2 flex justify-between font-bold text-gray-900">
+                <span>Total</span>
+                <span>₹{toRupees(order.total).toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}

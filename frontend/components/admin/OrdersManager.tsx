@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   fetchAllOrders,
@@ -9,6 +10,7 @@ import {
   type OrderStatus,
 } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
+import { useToast } from "@/lib/toast";
 
 const STATUSES: OrderStatus[] = [
   "pending",
@@ -23,6 +25,7 @@ export default function OrdersManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState<string | null>(null);
+  const { success, error: toastError } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,12 +44,15 @@ export default function OrdersManager() {
   }, [load]);
 
   const onStatus = async (id: string, status: OrderStatus) => {
+    if (status === "cancelled" && !confirm("Cancel this order?")) return;
+
     setUpdating(id);
     try {
       await updateOrderStatus(id, status);
+      success(`Order status → ${status}`);
       await load();
     } catch (err: any) {
-      alert(err.message || "Update failed");
+      toastError(err.message || "Update failed");
     } finally {
       setUpdating(null);
     }
@@ -97,7 +103,12 @@ export default function OrdersManager() {
             >
               <div className="flex flex-wrap justify-between gap-3 mb-3">
                 <div>
-                  <div className="font-mono text-xs text-gray-400">{o.id}</div>
+                  <Link
+                    href={`/orders/${o.id}`}
+                    className="font-mono text-xs text-amber-600 hover:underline break-all"
+                  >
+                    {o.id}
+                  </Link>
                   <div className="text-sm text-gray-600 mt-0.5">
                     {new Date(o.createdAt).toLocaleString()} · {o.shippingName} ·{" "}
                     {o.shippingPhone}
@@ -136,8 +147,16 @@ export default function OrdersManager() {
                   </li>
                 ))}
               </ul>
-              <div className="font-semibold text-gray-900">
-                Total ₹{toRupees(o.total).toLocaleString()}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-semibold text-gray-900">
+                  Total ₹{toRupees(o.total).toLocaleString()}
+                </div>
+                <Link
+                  href={`/orders/${o.id}`}
+                  className="text-xs text-amber-600 font-medium hover:underline"
+                >
+                  View details →
+                </Link>
               </div>
             </div>
           ))}

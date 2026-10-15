@@ -134,7 +134,11 @@ export default function CustomerDashboard() {
             ) : (
               <div className="divide-y divide-gray-100">
                 {orders.map((o) => (
-                  <div key={o.id} className="px-6 py-4">
+                  <Link
+                    key={o.id}
+                    href={`/orders/${o.id}`}
+                    className="block px-6 py-4 hover:bg-gray-50 transition"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <div>
                         <span className="font-mono text-xs text-gray-400">
@@ -161,7 +165,10 @@ export default function CustomerDashboard() {
                     <div className="text-sm font-semibold text-gray-900">
                       ₹{toRupees(o.total).toLocaleString()}
                     </div>
-                  </div>
+                    <p className="text-xs text-amber-600 mt-2 font-medium">
+                      View details →
+                    </p>
+                  </Link>
                 ))}
               </div>
             )}
