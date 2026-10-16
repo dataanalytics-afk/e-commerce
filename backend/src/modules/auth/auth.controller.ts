@@ -14,7 +14,7 @@ import {
   register,
 } from "./auth.service.js";
 
-function validationError(issues: { path: (string | number)[]; message: string }[]) {
+function validationError(issues: { path: PropertyKey[]; message: string }[]) {
   return {
     success: false as const,
     message: "Validation failed",

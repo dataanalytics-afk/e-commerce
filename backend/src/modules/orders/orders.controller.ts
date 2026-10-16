@@ -12,7 +12,7 @@ import {
 } from "./orders.service.js";
 
 function validationFailed(
-  issues: { path: (string | number)[]; message: string }[],
+  issues: { path: PropertyKey[]; message: string }[],
 ) {
   return {
     success: false as const,

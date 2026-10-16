@@ -20,7 +20,7 @@ import {
   updateVariant,
 } from "./products.service.js";
 
-function validationFailed(issues: { path: (string | number)[]; message: string }[]) {
+function validationFailed(issues: { path: PropertyKey[]; message: string }[]) {
   return {
     success: false as const,
     message: "Validation failed",
