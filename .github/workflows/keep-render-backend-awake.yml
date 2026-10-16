@@ -11,21 +11,6 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Ping backend health endpoint
-        env:
-          BACKEND_URL: ${{ vars.RENDER_BACKEND_URL }}
         run: |
-          if [ -z "$BACKEND_URL" ]; then
-            echo "::error::Set the RENDER_BACKEND_URL repository variable to the Render backend base URL."
-            exit 1
-          fi
-
-          case "$BACKEND_URL" in
-            https://*) ;;
-            *)
-              echo "::error::RENDER_BACKEND_URL must be an HTTPS URL."
-              exit 1
-              ;;
-          esac
-
           curl --fail --silent --show-error --max-time 30 \
-            "${BACKEND_URL%/}/api/v1/health"
+            "https://e-commerce-i9co.onrender.com/api/v1/health"
