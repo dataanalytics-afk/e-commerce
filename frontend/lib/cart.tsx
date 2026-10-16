@@ -6,9 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "./auth";
 
 export type CartItem = {
   productId: string;
@@ -34,23 +36,60 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const STORAGE_KEY = "oltimo_cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const initialized = useRef(false);
+  const previousUserId = useRef<string | null>(null);
 
   useEffect(() => {
+    if (isLoading || initialized.current) return;
+    initialized.current = true;
+
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
+      const navigation = performance.getEntriesByType(
+        "navigation",
+      )[0] as PerformanceNavigationTiming | undefined;
+      if (!user && navigation?.type === "reload") {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        // Hydrate persisted cart state after auth has finished loading.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (raw) setItems(JSON.parse(raw));
+      }
     } catch {
       /* ignore */
     }
     setReady(true);
-  }, []);
+  }, [isLoading, user]);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (previousUserId.current && !user) {
+      setItems([]);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    previousUserId.current = user?.id ?? null;
+  }, [isLoading, user]);
 
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, ready]);
+
+  useEffect(() => {
+    if (!ready || isLoading || user || items.length === 0) return;
+
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [items.length, isLoading, ready, user]);
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
