@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -15,7 +15,16 @@ import { useCart } from "@/lib/cart";
 import { useToast } from "@/lib/toast";
 import { Skeleton } from "@/components/Skeleton";
 
+
 export default function VariantDetailPage() {
+  return (
+    <Suspense fallback={<div>Loading product variant...</div>}>
+      <VariantDetailContent />
+    </Suspense>
+  );
+}
+
+function VariantDetailContent() {
   const { slug, variantId } = useParams<{
     slug: string;
     variantId: string;
