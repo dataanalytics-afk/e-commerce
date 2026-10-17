@@ -131,34 +131,45 @@ function ProductDetailInner() {
         </Link>
 
         {loading ? (
-          <div className="grid md:grid-cols-2 gap-10">
-            <Skeleton className="aspect-square w-full" />
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-2/3" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-12 w-40" />
-            </div>
-          </div>
+   <div className="flex flex-col gap-6">
+    {/* Image skeleton on top */}
+    <Skeleton className="w-full max-w-2xl mx-auto aspect-square" />
+
+    {/* Add to cart / product details skeleton below image */}
+    <div className="space-y-4">
+      <Skeleton className="h-8 w-2/3" />
+      <Skeleton className="h-12 w-40" />
+      <Skeleton className="h-10 w-48" />
+    </div>
+
+    {/* Description skeleton at the bottom */}
+    <div className="space-y-3">
+      <Skeleton className="h-5 w-1/3" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+      <Skeleton className="h-4 w-4/6" />
+    </div>
+  </div>
         ) : error || !product ? (
           <div className="bg-white rounded-2xl border p-10 text-center text-gray-500">
             {error || "Product not found"}
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 gap-10">
+          <div className="flex flex-col gap-6">
             <div>
-              <div className="bg-white rounded-2xl border border-gray-200 aspect-square flex items-center justify-center overflow-hidden">
-                {mainImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={mainImage}
-                    alt={product.name}
-                    className="max-h-full max-w-full object-contain p-6"
-                  />
-                ) : (
-                  <span className="text-gray-300">No image</span>
-                )}
-              </div>
+       
+<div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md mx-auto aspect-square flex items-center justify-center overflow-hidden">
+  {mainImage ? (
+    <img
+      src={mainImage}
+      alt={product.name}
+      className="w-full h-full object-contain p-8"
+    />
+  ) : (
+    <span>No image</span>
+  )}
+</div>
+
               {gallery.length > 1 && (
                 <div className="flex gap-2 mt-3 overflow-x-auto">
                   {gallery.map((url) => (
