@@ -9,6 +9,11 @@ import {
   replaceVariantMedia,
   type MediaInput,
 } from "./product-media.repository.js";
+import {
+  findDescriptionBlocks,
+  replaceDescriptionBlocks,
+} from "./product-description.repository.js";
+import type { DescriptionBlockInput } from "./product-description.validator.js";
 
 export async function createProductWithVariants(
   productData: NewProduct,
@@ -19,6 +24,7 @@ export async function createProductWithVariants(
     media?: MediaInput[];
   }[],
   productMediaItems: MediaInput[] = [],
+  descriptionBlocks: DescriptionBlockInput[] = [],
 ) {
   return db.transaction(async (tx) => {
     const [product] = await tx
@@ -57,6 +63,9 @@ export async function createProductWithVariants(
     if (productMediaItems.length > 0) {
       await replaceProductMedia(product.id, productMediaItems);
     }
+    if (descriptionBlocks.length > 0) {
+      await replaceDescriptionBlocks(product.id, descriptionBlocks);
+    }
 
     const finalVariants = [];
     for (const v of variants) {
@@ -70,7 +79,11 @@ export async function createProductWithVariants(
     }
 
     const media = await findProductMedia(product.id);
-    return { product: { ...product, media }, variants: finalVariants };
+    const blocks = await findDescriptionBlocks(product.id);
+    return {
+      product: { ...product, media, descriptionBlocks: blocks },
+      variants: finalVariants,
+    };
   });
 }
 
@@ -92,7 +105,8 @@ export async function findAllProducts() {
       );
 
       const media = await findProductMedia(product.id);
-      return { ...product, media, variants: variantsWithMedia };
+      const descriptionBlocks = await findDescriptionBlocks(product.id);
+      return { ...product, media, descriptionBlocks, variants: variantsWithMedia };
     }),
   );
 }
@@ -119,7 +133,8 @@ export async function findProductById(id: string) {
   );
 
   const media = await findProductMedia(id);
-  return { ...product, media, variants: variantsWithMedia };
+  const descriptionBlocks = await findDescriptionBlocks(id);
+  return { ...product, media, descriptionBlocks, variants: variantsWithMedia };
 }
 
 export async function findProductBySlug(slug: string) {
@@ -138,11 +153,13 @@ export async function updateProductWithVariants(
     name: string;
     slug: string;
     categoryId: string;
+    subcategoryId: string | null;
     description: string;
     isActive: boolean;
   }>,
   variants?: { name: string; price: number; stock: number }[],
   media?: MediaInput[],
+  descriptionBlocks?: DescriptionBlockInput[],
 ) {
   return db.transaction(async (tx) => {
     const [product] = await tx
@@ -178,8 +195,12 @@ export async function updateProductWithVariants(
     if (media !== undefined) {
       await replaceProductMedia(id, media);
     }
+    if (descriptionBlocks !== undefined) {
+      await replaceDescriptionBlocks(id, descriptionBlocks);
+    }
 
     const productMediaList = await findProductMedia(id);
+    const blockList = await findDescriptionBlocks(id);
     const variantsWithMedia = await Promise.all(
       result.variants.map(async (v) => ({
         ...v,
@@ -188,7 +209,11 @@ export async function updateProductWithVariants(
     );
 
     return {
-      product: { ...result.product, media: productMediaList },
+      product: {
+        ...result.product,
+        media: productMediaList,
+        descriptionBlocks: blockList,
+      },
       variants: variantsWithMedia,
     };
   });

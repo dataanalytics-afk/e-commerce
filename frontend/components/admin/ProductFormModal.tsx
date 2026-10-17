@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent } from "react";
-import type { Category } from "@/lib/products";
+import type { Category, Subcategory } from "@/lib/products";
 import { slugify } from "@/lib/products";
 import MediaUploader from "@/components/admin/MediaUploader";
+import DescriptionBlockEditor from "@/components/admin/DescriptionBlockEditor";
 import type { FormState, VariantForm } from "@/components/admin/productTypes";
 import { emptyVariant } from "@/components/admin/productTypes";
 
@@ -12,6 +13,7 @@ type Props = {
   editing: boolean;
   form: FormState;
   categories: Category[];
+  subcategories: Subcategory[];
   saving: boolean;
   formError: string;
   onClose: () => void;
@@ -28,6 +30,7 @@ export default function ProductFormModal({
   editing,
   form,
   categories,
+  subcategories,
   saving,
   formError,
   onClose,
@@ -40,9 +43,13 @@ export default function ProductFormModal({
 }: Props) {
   if (!open) return null;
 
+  const subcategoriesForCategory = subcategories.filter(
+    (s) => s.categoryId === form.categoryId,
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white z-10">
           <h3 className="font-bold text-lg text-gray-900">
             {editing ? "Edit Product" : "Add Product"}
@@ -89,7 +96,9 @@ export default function ProductFormModal({
             <select
               required
               value={form.categoryId}
-              onChange={(e) => onChange({ categoryId: e.target.value })}
+              onChange={(e) =>
+                onChange({ categoryId: e.target.value, subcategoryId: "" })
+              }
               className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none bg-white"
             >
               <option value="">Select category</option>
@@ -106,8 +115,37 @@ export default function ProductFormModal({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Description
+              Subcategory <span className="text-gray-400 font-normal">(optional)</span>
             </label>
+            <select
+              value={form.subcategoryId}
+              onChange={(e) => onChange({ subcategoryId: e.target.value })}
+              disabled={!form.categoryId}
+              className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none bg-white disabled:bg-gray-50 disabled:text-gray-400"
+            >
+              <option value="">
+                {form.categoryId ? "No subcategory" : "Choose a category first"}
+              </option>
+              {subcategoriesForCategory.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            {form.categoryId && subcategoriesForCategory.length === 0 && (
+              <p className="mt-1 text-xs text-gray-400">
+                No subcategories for this category yet. Add them under Categories.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Short summary
+            </label>
+            <p className="text-xs text-gray-400 mb-1">
+              Shown in product listings. Put detailed content in the sections below.
+            </p>
             <textarea
               required
               rows={3}
@@ -116,6 +154,11 @@ export default function ProductFormModal({
               className="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 outline-none resize-none"
             />
           </div>
+
+          <DescriptionBlockEditor
+            blocks={form.descriptionBlocks}
+            onChange={(descriptionBlocks) => onChange({ descriptionBlocks })}
+          />
 
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input

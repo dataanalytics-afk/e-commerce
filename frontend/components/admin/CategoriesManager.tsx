@@ -11,6 +11,7 @@ import {
 } from "@/lib/products";
 import { useToast } from "@/lib/toast";
 import { Skeleton } from "@/components/Skeleton";
+import SubcategoriesManager from "@/components/admin/SubcategoriesManager";
 
 export default function CategoriesManager() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -187,6 +188,8 @@ export default function CategoriesManager() {
           )}
         </ul>
       )}
+
+      <SubcategoriesManager />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import type {
   CreateProductInput,
   UpdateProductInput,
 } from "./products.validator.js";
+import { findSubcategoryById } from "../subcategories/subcategories.repository.js";
 import type {
   CreateVariantInput,
   UpdateVariantInput,
@@ -31,17 +32,38 @@ export class ProductError extends Error {
   }
 }
 
+/** A subcategory, when set, must exist and belong to the product's category. */
+async function assertSubcategoryFits(
+  subcategoryId: string | null | undefined,
+  categoryId: string,
+) {
+  if (!subcategoryId) return;
+  const sub = await findSubcategoryById(subcategoryId);
+  if (!sub) {
+    throw new ProductError("Subcategory not found", 400);
+  }
+  if (sub.categoryId !== categoryId) {
+    throw new ProductError(
+      "Subcategory does not belong to the selected category",
+      400,
+    );
+  }
+}
+
 export async function createProduct(input: CreateProductInput) {
   const existing = await findProductBySlug(input.slug);
   if (existing) {
     throw new ProductError("Product with this slug already exists", 409);
   }
 
+  await assertSubcategoryFits(input.subcategoryId, input.categoryId);
+
   const { product, variants } = await createProductWithVariants(
     {
       name: input.name,
       slug: input.slug,
       categoryId: input.categoryId,
+      subcategoryId: input.subcategoryId ?? null,
       description: input.description,
       isActive: input.isActive ?? true,
     },
@@ -52,6 +74,7 @@ export async function createProduct(input: CreateProductInput) {
       media: v.media ?? [],
     })),
     input.media ?? [],
+    input.descriptionBlocks ?? [],
   );
 
   return { ...product, variants };
@@ -82,12 +105,29 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
     }
   }
 
+  // Changing category without sending a subcategory drops the old one,
+  // since it would belong to a different category.
+  const categoryChanged =
+    input.categoryId !== undefined && input.categoryId !== existing.categoryId;
+  const nextCategoryId = input.categoryId ?? existing.categoryId;
+  const nextSubcategoryId =
+    input.subcategoryId !== undefined
+      ? input.subcategoryId
+      : categoryChanged
+        ? null
+        : existing.subcategoryId;
+
+  await assertSubcategoryFits(nextSubcategoryId, nextCategoryId);
+
   const result = await updateProductWithVariants(
     id,
     {
       ...(input.name !== undefined && { name: input.name }),
       ...(input.slug !== undefined && { slug: input.slug }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
+      ...((input.subcategoryId !== undefined || categoryChanged) && {
+        subcategoryId: nextSubcategoryId,
+      }),
       ...(input.description !== undefined && { description: input.description }),
       ...(input.isActive !== undefined && { isActive: input.isActive }),
     },
@@ -97,6 +137,7 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
       stock: v.stock ?? 0,
     })),
     input.media,
+    input.descriptionBlocks,
   );
 
   if (!result) {

@@ -6,12 +6,14 @@ import {
   MediaItem,
   Product,
   ProductFormInput,
+  Subcategory,
   addVariant,
   createProduct,
   deleteProduct,
   deleteVariant,
   fetchCategories,
   fetchProducts,
+  fetchSubcategories,
   slugify,
   toPaise,
   toRupees,
@@ -21,6 +23,8 @@ import {
 import ProductAccordionList from "@/components/admin/ProductAccordionList";
 import ProductFormModal from "@/components/admin/ProductFormModal";
 import {
+  blockFromApi,
+  blocksToApi,
   emptyForm,
   emptyVariant,
   type FormState,
@@ -32,7 +36,9 @@ function productToForm(p: Product): FormState {
     name: p.name,
     slug: p.slug,
     categoryId: p.categoryId,
+    subcategoryId: p.subcategoryId ?? "",
     description: p.description,
+    descriptionBlocks: (p.descriptionBlocks ?? []).map(blockFromApi),
     isActive: p.isActive,
     media: (p.media || []).map((m) => ({ ...m })),
     variants:
@@ -62,7 +68,9 @@ function formToCreatePayload(form: FormState): ProductFormInput {
     name: form.name.trim(),
     slug: form.slug.trim(),
     categoryId: form.categoryId,
+    subcategoryId: form.subcategoryId || null,
     description: form.description.trim(),
+    descriptionBlocks: blocksToApi(form.descriptionBlocks),
     isActive: form.isActive,
     media: toMediaPayload(form.media),
     variants: form.variants.map((v) => ({
@@ -77,6 +85,7 @@ function formToCreatePayload(form: FormState): ProductFormInput {
 export default function ProductsManager() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -91,12 +100,15 @@ export default function ProductsManager() {
     setLoading(true);
     setError("");
     try {
-      const [prods, cats] = await Promise.all([
+      const [prods, cats, subs] = await Promise.all([
         fetchProducts(),
         fetchCategories(),
+        // Subcategories are optional; don't fail the whole page if they can't load
+        fetchSubcategories().catch(() => [] as Subcategory[]),
       ]);
       setProducts(prods);
       setCategories(cats);
+      setSubcategories(subs);
     } catch (err: any) {
       setError(err.message || "Failed to load products");
     } finally {
@@ -165,7 +177,9 @@ export default function ProductsManager() {
           name: form.name.trim(),
           slug: form.slug.trim(),
           categoryId: form.categoryId,
+          subcategoryId: form.subcategoryId || null,
           description: form.description.trim(),
+          descriptionBlocks: blocksToApi(form.descriptionBlocks),
           isActive: form.isActive,
           media: toMediaPayload(form.media),
         });
@@ -251,6 +265,7 @@ export default function ProductsManager() {
       <ProductAccordionList
         products={products}
         categories={categories}
+        subcategories={subcategories}
         expandedIds={expandedIds}
         onToggle={toggleExpand}
         onEdit={openEdit}
@@ -278,6 +293,7 @@ export default function ProductsManager() {
         editing={!!editing}
         form={form}
         categories={categories}
+        subcategories={subcategories}
         saving={saving}
         formError={formError}
         onClose={closeModal}

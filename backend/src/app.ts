@@ -14,6 +14,7 @@ import { httpLogger } from "./middlewares/http-logger.js";
 import uploadRoutes from "./modules/upload/upload.routes.js";
 import orderRoutes from "./modules/orders/orders.routes.js";
 import addressesRoutes from "./modules/addresses/addresses.routes.js"
+import subcategoryRoutes from "./modules/subcategories/subcategories.routes.js";
 
 export const app = express();
 
@@ -44,6 +45,7 @@ app.get("/api/v1/health", (_req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/subcategories", subcategoryRoutes);
 app.use("/api/v1/upload", uploadRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/addresses", addressesRoutes);

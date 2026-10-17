@@ -1,11 +1,12 @@
 "use client";
 
-import type { Category, MediaItem, Product } from "@/lib/products";
+import type { Category, MediaItem, Product, Subcategory } from "@/lib/products";
 import { toRupees } from "@/lib/products";
 
 type Props = {
   products: Product[];
   categories: Category[];
+  subcategories?: Subcategory[];
   expandedIds: Set<string>;
   onToggle: (id: string) => void;
   onEdit: (p: Product) => void;
@@ -24,6 +25,7 @@ function minPrice(p: Product) {
 export default function ProductAccordionList({
   products,
   categories,
+  subcategories = [],
   expandedIds,
   onToggle,
   onEdit,
@@ -31,6 +33,9 @@ export default function ProductAccordionList({
 }: Props) {
   const categoryName = (id: string) =>
     categories.find((c) => c.id === id)?.name ?? "—";
+
+  const subcategoryName = (id?: string | null) =>
+    id ? subcategories.find((s) => s.id === id)?.name : undefined;
 
   if (products.length === 0) {
     return (
@@ -72,6 +77,9 @@ export default function ProductAccordionList({
                 <div className="font-semibold text-gray-900 truncate">{p.name}</div>
                 <div className="text-xs text-gray-400 truncate">
                   {p.slug} · {categoryName(p.categoryId)}
+                  {subcategoryName(p.subcategoryId)
+                    ? ` › ${subcategoryName(p.subcategoryId)}`
+                    : ""}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <span

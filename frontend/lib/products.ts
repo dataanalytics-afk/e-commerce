@@ -16,12 +16,38 @@ export type ProductVariant = {
   media?: MediaItem[];
 };
 
+/** Block kinds a product's rich description can contain. */
+export type DescriptionBlockType =
+  | "heading"
+  | "paragraph"
+  | "bullet_list"
+  | "numbered_list"
+  | "note"
+  | "divider";
+
+/** Shape sent to the API when creating or updating a product. */
+export type DescriptionBlockPayload =
+  | { type: "heading"; level?: 2 | 3 | 4; content: string }
+  | { type: "paragraph"; content: string }
+  | { type: "bullet_list"; items: string[] }
+  | { type: "numbered_list"; items: string[] }
+  | { type: "note"; content: string }
+  | { type: "divider" };
+
+/** Shape returned by the API; includes ids and ordering. */
+export type DescriptionBlock = DescriptionBlockPayload & {
+  id?: string;
+  sortOrder?: number;
+};
+
 export type Product = {
   id: string;
   name: string;
   slug: string;
   categoryId: string;
+  subcategoryId?: string | null;
   description: string;
+  descriptionBlocks?: DescriptionBlock[];
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -36,11 +62,21 @@ export type Category = {
   createdAt?: string;
 };
 
+export type Subcategory = {
+  id: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  createdAt?: string;
+};
+
 export type ProductFormInput = {
   name: string;
   slug: string;
   categoryId: string;
+  subcategoryId?: string | null;
   description: string;
+  descriptionBlocks?: DescriptionBlockPayload[];
   isActive: boolean;
   media?: MediaItem[];
   variants: {
@@ -185,4 +221,41 @@ export async function updateCategory(
 
 export async function deleteCategory(id: string): Promise<void> {
   await api(`/categories/${id}`, { method: "DELETE" });
+}
+
+export async function fetchSubcategories(
+  categoryId?: string,
+): Promise<Subcategory[]> {
+  const qs = categoryId ? `?categoryId=${encodeURIComponent(categoryId)}` : "";
+  const res = await api<{ success: boolean; data: Subcategory[] }>(
+    `/subcategories${qs}`,
+  );
+  return res.data;
+}
+
+export async function createSubcategory(data: {
+  categoryId: string;
+  name: string;
+  slug: string;
+}): Promise<Subcategory> {
+  const res = await api<{ success: boolean; data: Subcategory }>(
+    "/subcategories",
+    { method: "POST", body: data },
+  );
+  return res.data;
+}
+
+export async function updateSubcategory(
+  id: string,
+  data: Partial<{ categoryId: string; name: string; slug: string }>,
+): Promise<Subcategory> {
+  const res = await api<{ success: boolean; data: Subcategory }>(
+    `/subcategories/${id}`,
+    { method: "PATCH", body: data },
+  );
+  return res.data;
+}
+
+export async function deleteSubcategory(id: string): Promise<void> {
+  await api(`/subcategories/${id}`, { method: "DELETE" });
 }

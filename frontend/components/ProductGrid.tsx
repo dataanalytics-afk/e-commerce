@@ -5,9 +5,11 @@ import Link from "next/link";
 import {
   fetchCategories,
   fetchProducts,
+  fetchSubcategories,
   toRupees,
   type Category,
   type Product,
+  type Subcategory,
 } from "@/lib/products";
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/lib/toast";
@@ -16,6 +18,13 @@ import { ProductGridSkeleton } from "@/components/Skeleton";
 type Props = {
   selectedSlug?: string | null;
 };
+
+const pillClass = (on: boolean) =>
+  `px-4 py-2 rounded-full text-sm font-medium border transition ${
+    on
+      ? "bg-amber-500 border-amber-500 text-white"
+      : "bg-white border-gray-200 text-gray-700 hover:border-amber-300"
+  }`;
 
 export default function ProductGrid({ selectedSlug = null }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,6 +35,11 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     Record<string, string>
   >({});
   const [added, setAdded] = useState<string | null>(null);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
+  // Stored with the category slug it belongs to, so switching category resets it
+  const [subFilter, setSubFilter] = useState<{ slug: string; id: string } | null>(
+    null,
+  );
   const { addItem, items, setQuantity } = useCart();
   const { success, error: toastError } = useToast();
 
@@ -33,14 +47,16 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const [prods, cats] = await Promise.all([
+        const [prods, cats, subs] = await Promise.all([
           fetchProducts(),
           fetchCategories(),
+          fetchSubcategories().catch(() => [] as Subcategory[]),
         ]);
         if (!cancelled) {
           const active = prods.filter((p) => p.isActive !== false);
           setProducts(active);
           setCategories(cats);
+          setSubcategories(subs);
           const defaults: Record<string, string> = {};
           active.forEach((p) => {
             const withStock = p.variants?.find((v) => v.stock > 0);
@@ -66,11 +82,22 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     return map;
   }, [categories]);
 
+  const activeSub =
+    subFilter && subFilter.slug === selectedSlug ? subFilter.id : null;
+
+  const visibleSubs = useMemo(() => {
+    const catId = selectedSlug ? slugToId.get(selectedSlug) : undefined;
+    return catId ? subcategories.filter((s) => s.categoryId === catId) : [];
+  }, [subcategories, selectedSlug, slugToId]);
+
   const filtered = useMemo(() => {
     let list = products;
     if (selectedSlug) {
       const catId = slugToId.get(selectedSlug);
       if (catId) list = list.filter((p) => p.categoryId === catId);
+    }
+    if (activeSub) {
+      list = list.filter((p) => p.subcategoryId === activeSub);
     }
     const q = search.trim().toLowerCase();
     if (q) {
@@ -82,7 +109,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
       );
     }
     return list;
-  }, [products, selectedSlug, slugToId, search]);
+  }, [products, selectedSlug, slugToId, search, activeSub]);
 
   const handleAdd = (p: Product) => {
     const variantId = selectedVariant[p.id];
@@ -153,6 +180,28 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
             className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm shadow-sm outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400"
           />
         </div>
+
+        {visibleSubs.length > 0 && (
+          <div className="mb-8 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSubFilter(null)}
+              className={pillClass(!activeSub)}
+            >
+              All
+            </button>
+            {visibleSubs.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSubFilter({ slug: selectedSlug!, id: s.id })}
+                className={pillClass(activeSub === s.id)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         {loading ? (
           <ProductGridSkeleton />

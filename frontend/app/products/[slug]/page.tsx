@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import DescriptionBlocks from "@/components/DescriptionBlocks";
 import {
   fetchProductBySlug,
   toRupees,
@@ -183,9 +184,15 @@ function ProductDetailInner() {
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
                 {product.name}
               </h1>
-              <p className="text-gray-600 mt-3 leading-relaxed">
-                {product.description}
-              </p>
+              {product.descriptionBlocks && product.descriptionBlocks.length > 0 ? (
+                <div className="mt-5">
+                  <DescriptionBlocks blocks={product.descriptionBlocks} />
+                </div>
+              ) : (
+                <p className="text-gray-600 mt-3 leading-relaxed">
+                  {product.description}
+                </p>
+              )}
 
               <div className="mt-6">
                 <h2 className="text-sm font-semibold text-gray-700 mb-2">

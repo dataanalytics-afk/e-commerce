@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import DescriptionBlocks from "@/components/DescriptionBlocks";
 import {
   fetchProductBySlug,
   toRupees,
@@ -137,7 +138,13 @@ function VariantDetailContent() {
                     </span>
                   )}
                 </p>
-                <p className="text-sm text-gray-600 mt-4">{product.description}</p>
+                {product.descriptionBlocks && product.descriptionBlocks.length > 0 ? (
+                  <div className="mt-4 text-sm">
+                    <DescriptionBlocks blocks={product.descriptionBlocks} />
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-600 mt-4">{product.description}</p>
+                )}
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <input

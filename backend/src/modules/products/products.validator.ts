@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { descriptionBlocksSchema } from "./product-description.validator.js";
 
 export const mediaItemSchema = z.object({
   url: z.string().url(),
@@ -22,7 +23,11 @@ export const createProductSchema = z.object({
     .max(220)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens"),
   categoryId: z.string().uuid(),
+  /** Optional; must belong to categoryId (checked in the service) */
+  subcategoryId: z.string().uuid().nullable().optional(),
   description: z.string().min(10),
+  /** Structured rich description: headings, paragraphs, lists, etc. */
+  descriptionBlocks: descriptionBlocksSchema.optional().default([]),
   isActive: z.boolean().optional().default(true),
   media: z.array(mediaItemSchema).optional().default([]),
   variants: z
@@ -39,7 +44,11 @@ export const updateProductSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase with hyphens")
     .optional(),
   categoryId: z.string().uuid().optional(),
+  /** null clears the subcategory */
+  subcategoryId: z.string().uuid().nullable().optional(),
   description: z.string().min(10).optional(),
+  /** If provided, replaces all description blocks */
+  descriptionBlocks: descriptionBlocksSchema.optional(),
   isActive: z.boolean().optional(),
   /** If provided, replaces all product media */
   media: z.array(mediaItemSchema).optional(),
