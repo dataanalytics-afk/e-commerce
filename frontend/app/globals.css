@@ -73,3 +73,124 @@ body {
   color: #d97706;
   margin-bottom: 0.75rem;
 }
+/* ───────────────── Motion system ─────────────────
+   Chrome (buttons, links, menus): 100–300ms, ease-out in / ease-in out.
+   Illustrations (hero scene, gauges, category art) play once when seen or
+   on hover — never loop on screen. Only transform/opacity animate.        */
+:root {
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --oil: #d97706;
+  --oil-light: #fbbf24;
+}
+
+/* Reveal-on-scroll: elements start hidden only when JS has marked the page */
+.js-motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--motion-300) var(--ease-out),
+    transform var(--motion-300) var(--ease-out);
+}
+.js-motion [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero scene — plays once on load */
+@keyframes tyre-roll-in {
+  from { transform: translateX(-340px) rotate(-540deg); }
+  to   { transform: translateX(0) rotate(0deg); }
+}
+@keyframes track-lay {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes drop-fall {
+  0%   { transform: translateY(-120px) scale(0.6, 1.2); opacity: 0; }
+  15%  { opacity: 1; }
+  80%  { transform: translateY(0) scale(0.9, 1.1); opacity: 1; }
+  100% { transform: translateY(6px) scale(1.6, 0.3); opacity: 0; }
+}
+@keyframes splash {
+  from { transform: scale(0.2); opacity: 0.9; }
+  to   { transform: scale(1.6); opacity: 0; }
+}
+@keyframes cell-charge {
+  from { opacity: 0.12; transform: scaleY(0.4); }
+  to   { opacity: 1; transform: scaleY(1); }
+}
+@keyframes spark {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50%      { opacity: 1; transform: scale(1); }
+}
+
+/* Category art — runs while the card is hovered/selected */
+@keyframes wheel-spin { to { transform: rotate(360deg); } }
+@keyframes slosh {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25%      { transform: translateX(-6%) rotate(-3deg); }
+  75%      { transform: translateX(6%) rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-motion [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .motion-art, .motion-art * { animation: none !important; transition: none !important; }
+}
+
+/* Category art: animate only while the card is hovered / focused / selected */
+.cat-card:hover .art-spin,
+.cat-card:focus-within .art-spin,
+.cat-card.is-selected .art-spin { animation: wheel-spin 1.1s linear infinite; }
+.cat-card:hover .art-slosh,
+.cat-card:focus-within .art-slosh,
+.cat-card.is-selected .art-slosh { animation: slosh 1.6s ease-in-out infinite; }
+.art-cell { opacity: 0.25; transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.5);
+  transition: opacity var(--motion-200) var(--ease-out), transform var(--motion-200) var(--ease-out); }
+.cat-card:hover .art-cell,
+.cat-card:focus-within .art-cell,
+.cat-card.is-selected .art-cell { opacity: 1; transform: none; }
+.cat-card:hover .art-cell:nth-child(2), .cat-card.is-selected .art-cell:nth-child(2) { transition-delay: 100ms; }
+.cat-card:hover .art-cell:nth-child(3), .cat-card.is-selected .art-cell:nth-child(3) { transition-delay: 200ms; }
+.cat-card:hover .art-cell:nth-child(4), .cat-card.is-selected .art-cell:nth-child(4) { transition-delay: 300ms; }
+@media (prefers-reduced-motion: reduce) {
+  .art-cell { opacity: 1; transform: none; }
+}
+
+/* Oil-flow progress line (scaleY driven by scroll position) */
+.oil-flow-fill {
+  transform-origin: top;
+  transform: scaleY(0);
+  will-change: transform;
+}
+
+/* Photo hero scene */
+@keyframes can-pour {
+  0%   { transform: rotate(0deg); }
+  35%  { transform: rotate(-32deg); }
+  70%  { transform: rotate(-32deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes photo-drop {
+  0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+  10%  { opacity: 1; }
+  85%  { transform: translateY(150px) scale(1, 1.15); opacity: 1; }
+  100% { transform: translateY(160px) scale(1.8, 0.3); opacity: 0; }
+}
+@keyframes level-fill {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes glow-once {
+  0%   { opacity: 0; transform: scale(0.85); }
+  50%  { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0.55; transform: scale(1); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}

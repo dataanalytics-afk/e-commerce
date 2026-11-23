@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  cancelMyOrderController,
   createOrderController,
   getAllOrdersController,
   getMyOrdersController,
@@ -26,6 +27,9 @@ router.get(
 );
 
 router.get("/:id", authenticate, getOrderByIdController);
+
+// Customer: cancel own pending order (stock is returned)
+router.post("/:id/cancel", authenticate, requirePermission("order:cancel"), cancelMyOrderController);
 
 router.patch(
   "/:id/status",

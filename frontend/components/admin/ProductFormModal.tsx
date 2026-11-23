@@ -6,7 +6,6 @@ import { slugify } from "@/lib/products";
 import MediaUploader from "@/components/admin/MediaUploader";
 import DescriptionBlockEditor from "@/components/admin/DescriptionBlockEditor";
 import type { FormState, VariantForm } from "@/components/admin/productTypes";
-import { emptyVariant } from "@/components/admin/productTypes";
 
 type Props = {
   open: boolean;

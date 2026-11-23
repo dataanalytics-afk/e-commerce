@@ -36,7 +36,7 @@ export default function CustomerDashboard() {
   }, []);
 
   useEffect(() => {
-    if (user?.role === "customer") loadOrders();
+    if (user?.role === "customer") void Promise.resolve().then(loadOrders);
   }, [user, loadOrders]);
 
   if (isLoading || !user) {
@@ -127,7 +127,7 @@ export default function CustomerDashboard() {
             ) : orders.length === 0 ? (
               <div className="p-10 text-center text-gray-400">
                 No orders yet.{" "}
-                <Link href="/#products" className="text-amber-600 font-medium">
+                <Link href="/shop" className="text-amber-600 font-medium">
                   Shop now
                 </Link>
               </div>
@@ -176,7 +176,7 @@ export default function CustomerDashboard() {
 
           <div className="mt-8">
             <Link
-              href="/#products"
+              href="/shop"
               className="inline-flex px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800"
             >
               Continue shopping

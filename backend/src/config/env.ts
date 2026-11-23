@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const boolFromEnv = z
+  .string()
+  .optional()
+  .transform((v) => /^(1|true|yes|on)$/i.test(String(v ?? "").trim()));
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -14,11 +19,59 @@ const envSchema = z.object({
 
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
 
-  CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  /** Comma-separated list, e.g. "http://localhost:3000,http://localhost:3001" */
+  CORS_ORIGIN: z.string().default("http://localhost:3000,http://localhost:3001"),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1, "CLOUDINARY_CLOUD_NAME is required"),
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required"),
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
+
+  // ── MIS / Trackolap (all optional: the MIS module reports "not configured") ──
+  TRACKOLAP_BASE_URL: z.string().url().default("https://app.trackolap.com/cust/1/api"),
+  TRACKOLAP_API_KEY: z.string().default(""),
+  TRACKOLAP_CID: z.string().default(""),
+  /** Company id used for the employee list; falls back to TRACKOLAP_CID */
+  TRACKOLAP_CID_EMPLOYEE: z.string().default(""),
+
+  MIS_TIMEZONE: z.string().default("Asia/Kolkata"),
+  /** Travel allowance in rupees per km */
+  MIS_KM_RATE: z.coerce.number().positive().default(3.5),
+  /** Run the hourly / close / morning jobs inside this server process */
+  MIS_SCHEDULER_ENABLED: boolFromEnv,
+  /**
+   * Shared secret for POST /api/v1/mis/cron/tick (external cron). Empty =
+   * endpoint disabled. Use a long random string (32+ chars).
+   */
+  CRON_SECRET: z.string().default(""),
+
+  // ── Email (SMTP, e.g. Gmail/Workspace with an app password). Optional. ──
+  SMTP_HOST: z.string().default(""),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  /** true for port 465 (implicit TLS); false uses STARTTLS on 587 */
+  SMTP_SECURE: boolFromEnv,
+  SMTP_USER: z.string().default(""),
+  SMTP_PASS: z.string().default(""),
+  /** e.g. "Oltimo MIS <mis@oltimo.co.in>" — defaults to SMTP_USER */
+  MAIL_FROM: z.string().default(""),
+
+  // ── Google Sheets (read-only sources: Mittal Sales, Industrial Ajay) ──
+  /** Service account email, e.g. crm-reader@project.iam.gserviceaccount.com */
+  GOOGLE_SA_EMAIL: z.string().default(""),
+  /** Its private key (the "private_key" from the JSON key file; \n escapes are fine) */
+  GOOGLE_SA_PRIVATE_KEY: z.string().default(""),
+  MITTAL_SPREADSHEET_ID: z.string().default("1_g4UlzImfj209Sos4as5UqPFAoKWYa_C_vsBdnK-SpY"),
+  MITTAL_SHEET_NAME: z.string().default("pending order new"),
+  INDUSTRIAL_SPREADSHEET_ID: z.string().default("1Ha3G-ChRF_ZTb6HHGIaVrLt_1Tn4gjo2jtm1us-l14g"),
 });
 
 export const env = envSchema.parse(process.env);
+
+export const corsOrigins = env.CORS_ORIGIN.split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+export const trackolapConfigured = Boolean(env.TRACKOLAP_API_KEY && env.TRACKOLAP_CID);
+
+export const mailConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+
+export const googleSheetsConfigured = Boolean(env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY);

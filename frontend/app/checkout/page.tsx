@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,15 +69,16 @@ export default function CheckoutPage() {
   }, [user]);
 
   useEffect(() => {
-    if (!isLoading) loadAddresses();
+    if (!isLoading) void Promise.resolve().then(loadAddresses);
   }, [isLoading, loadAddresses]);
 
   useEffect(() => {
+    // prefill name/phone when the new-address form opens
     if (user && showForm && !fullName) {
-      setFullName(
-        [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
-      );
-      setPhone(user.phone || "");
+      void Promise.resolve().then(() => {
+        setFullName([user.firstName, user.lastName].filter(Boolean).join(" ").trim());
+        setPhone(user.phone || "");
+      });
     }
   }, [user, showForm, fullName]);
 
@@ -104,8 +107,8 @@ export default function CheckoutPage() {
       setPincode("");
       await loadAddresses();
       setSelectedId(created.id);
-    } catch (err: any) {
-      toastError(err.message || "Could not save address");
+    } catch (err) {
+      toastError(errorMessage(err, "Could not save address"));
     } finally {
       setSavingAddr(false);
     }
@@ -117,8 +120,8 @@ export default function CheckoutPage() {
       await deleteAddress(id);
       success("Address deleted");
       await loadAddresses();
-    } catch (err: any) {
-      toastError(err.message || "Delete failed");
+    } catch (err) {
+      toastError(errorMessage(err, "Delete failed"));
     }
   };
 
@@ -127,8 +130,8 @@ export default function CheckoutPage() {
       await updateAddress(id, { isDefault: true });
       await loadAddresses();
       setSelectedId(id);
-    } catch (err: any) {
-      toastError(err.message || "Failed");
+    } catch (err) {
+      toastError(errorMessage(err, "Failed"));
     }
   };
 
@@ -204,7 +207,7 @@ export default function CheckoutPage() {
           <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
             <p className="text-gray-500 mb-4">Your cart is empty.</p>
             <Link
-              href="/#products"
+              href="/shop"
               className="inline-flex px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-semibold"
             >
               Continue shopping

@@ -4,6 +4,7 @@ import {
   loginController,
   logoutAllController,
   logoutController,
+  meController,
   refreshController,
   registerController,
 } from "./auth.controller.js";
@@ -17,5 +18,6 @@ router.post("/login", authRateLimit, loginController);
 router.post("/refresh", authRateLimit, refreshController);
 router.post("/logout", logoutController);
 router.post("/logout-all", authenticate, logoutAllController);
+router.get("/me", authenticate, meController);
 
 export default router;

@@ -243,6 +243,15 @@ export async function logout(rawRefreshToken: string) {
   return { success: true };
 }
 
+export async function getMe(userId: string) {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new AuthError("User not found", 401);
+  }
+  const role = await findRoleById(user.roleId);
+  return toPublicUser(user, role?.name ?? "customer");
+}
+
 /**
  * Revoke all refresh tokens for a user (logout everywhere).
  */

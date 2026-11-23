@@ -80,13 +80,14 @@ export async function createProduct(input: CreateProductInput) {
   return { ...product, variants };
 }
 
-export async function getAllProducts() {
-  return findAllProducts();
+/** Visitors see active products only; staff who can edit products see all */
+export async function getAllProducts(includeInactive = false) {
+  return findAllProducts(!includeInactive);
 }
 
-export async function getProductById(id: string) {
+export async function getProductById(id: string, includeInactive = true) {
   const product = await findProductById(id);
-  if (!product) {
+  if (!product || (!includeInactive && !product.isActive)) {
     throw new ProductError("Product not found", 404);
   }
   return product;
@@ -234,10 +235,10 @@ export async function removeVariant(productId: string, variantId: string) {
   return deleted;
 }
 
-export async function getProductBySlug(slug: string) {
+export async function getProductBySlug(slug: string, includeInactive = true) {
   const base = await findProductBySlug(slug);
   if (!base) {
     throw new ProductError("Product not found", 404);
   }
-  return getProductById(base.id);
+  return getProductById(base.id, includeInactive);
 }

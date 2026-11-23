@@ -4,6 +4,7 @@ import {
   updateOrderStatusSchema,
 } from "./orders.validator.js";
 import {
+  cancelMyOrder,
   changeOrderStatus,
   createOrder,
   getAllOrders,
@@ -108,6 +109,18 @@ export const updateOrderStatusController: RequestHandler = async (
       message: "Order status updated",
       data: order,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+export const cancelMyOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    const order = await cancelMyOrder(String(req.params.id), req.user.id);
+    res.status(200).json({ success: true, message: "Order cancelled", data: order });
   } catch (error) {
     next(error);
   }

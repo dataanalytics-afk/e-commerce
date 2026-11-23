@@ -7,6 +7,7 @@ import {
   registerSchema,
 } from "./auth.validator.js";
 import {
+  getMe,
   login,
   logout,
   logoutAll,
@@ -105,6 +106,23 @@ export const logoutController: RequestHandler = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Logged out successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** Requires authenticate middleware — current user + permission names (used by the CRM) */
+export const meController: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "Authentication required" });
+      return;
+    }
+    const user = await getMe(req.user.id);
+    res.status(200).json({
+      success: true,
+      data: { user, permissions: req.user.permissions },
     });
   } catch (error) {
     next(error);

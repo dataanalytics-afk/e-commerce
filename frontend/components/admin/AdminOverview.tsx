@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchAllOrders, statusColor, type Order } from "@/lib/orders";
@@ -25,15 +27,16 @@ export default function AdminOverview() {
       setOrders(ords);
       setProductCount(prods.length);
       setCategoryCount(cats.length);
-    } catch (e: any) {
-      setError(e.message || "Failed to load overview");
+    } catch (e) {
+      setError(errorMessage(e, "Failed to load overview"));
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // first load runs after mount (state is only set from the async callback)
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const revenue = orders

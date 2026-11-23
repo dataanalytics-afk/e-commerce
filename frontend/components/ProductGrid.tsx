@@ -142,7 +142,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     p.variants?.[0]?.media?.find((m) => m.resourceType === "image")?.url;
 
   return (
-    <section id="products" className="py-16 md:py-20 bg-[var(--background)]">
+    <section id="products" className="scroll-mt-20 py-16 md:py-20 bg-[var(--background)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
           <p className="section-label">Oltimo catalog</p>

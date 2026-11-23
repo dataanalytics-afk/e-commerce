@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -32,15 +34,16 @@ export default function OrdersManager() {
     setError("");
     try {
       setOrders(await fetchAllOrders());
-    } catch (err: any) {
-      setError(err.message || "Failed to load orders");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to load orders"));
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // first load runs after mount (state is only set from the async callback)
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const onStatus = async (id: string, status: OrderStatus) => {
@@ -51,8 +54,8 @@ export default function OrdersManager() {
       await updateOrderStatus(id, status);
       success(`Order status → ${status}`);
       await load();
-    } catch (err: any) {
-      toastError(err.message || "Update failed");
+    } catch (err) {
+      toastError(errorMessage(err, "Update failed"));
     } finally {
       setUpdating(null);
     }

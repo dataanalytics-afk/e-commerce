@@ -63,6 +63,12 @@ export async function fetchOrderById(id: string): Promise<Order> {
   return res.data;
 }
 
+/** Customer cancels their own pending order (stock goes back) */
+export async function cancelMyOrder(id: string): Promise<Order> {
+  const res = await api<{ success: boolean; data: Order }>(`/orders/${id}/cancel`, { method: "POST" });
+  return res.data;
+}
+
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus,

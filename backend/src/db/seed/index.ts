@@ -38,6 +38,15 @@ const PERMISSIONS = [
   // Roles & Permissions (admin only)
   "role:manage",
   "permission:manage",
+
+  // MIS / CRM (Trackolap dashboard, attendance, expense)
+  "mis:read",
+  "mis:sync",
+  "attendance:update",
+  "expense:update",
+  "mis:settings",
+  "mis:approve",
+  "sales:read",
 ] as const;
 
 // ─────────────────────────────────────────────

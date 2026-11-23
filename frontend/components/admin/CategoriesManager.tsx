@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   createCategory,
@@ -26,16 +28,17 @@ export default function CategoriesManager() {
     setLoading(true);
     try {
       setCategories(await fetchCategories());
-    } catch (e: any) {
-      toastError(e.message || "Failed to load categories");
+    } catch (e) {
+      toastError(errorMessage(e, "Failed to load categories"));
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // first load runs after mount (state is only set from the async callback)
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const reset = () => {
@@ -60,8 +63,8 @@ export default function CategoriesManager() {
       }
       reset();
       await load();
-    } catch (err: any) {
-      toastError(err.message || "Save failed");
+    } catch (err) {
+      toastError(errorMessage(err, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -79,8 +82,8 @@ export default function CategoriesManager() {
       await deleteCategory(c.id);
       success("Category deleted");
       await load();
-    } catch (err: any) {
-      toastError(err.message || "Delete failed");
+    } catch (err) {
+      toastError(errorMessage(err, "Delete failed"));
     }
   };
 

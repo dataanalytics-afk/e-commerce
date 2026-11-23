@@ -1,5 +1,6 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
+import { startMisScheduler, stopMisScheduler } from "./modules/mis/jobs.service.js";
 
 
  
@@ -13,6 +14,8 @@ const server = app.listen(env.PORT, () => {
     } else {
         console.warn("RENDER_EXTERNAL_URL is not set; Render keep-alive is disabled");
     }
+
+    startMisScheduler();
 });
 
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
@@ -43,6 +46,7 @@ function gracefulShutdown(signal: string) {
     console.log(`Received ${signal}. Shutting down gracefully...`);
     shuttingDown = true;
     if (keepAliveTimer) clearTimeout(keepAliveTimer);
+    stopMisScheduler();
 
     server.close((error) => {
         console.error("Error while closing the server:", error);

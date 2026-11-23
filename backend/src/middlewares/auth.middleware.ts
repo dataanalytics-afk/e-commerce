@@ -75,6 +75,15 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 };
 
 /**
+ * Like `authenticate`, but anonymous requests pass through without req.user.
+ * A present-but-invalid token is still rejected (so the client refreshes it).
+ */
+export const optionalAuthenticate: RequestHandler = (req, res, next) => {
+  if (!req.headers.authorization) return next();
+  return authenticate(req, res, next);
+};
+
+/**
  * Requires a specific permission
  * Usage: requirePermission("product:create")
  */

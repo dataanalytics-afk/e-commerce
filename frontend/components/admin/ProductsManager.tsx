@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   Category,
@@ -28,7 +30,6 @@ import {
   emptyForm,
   emptyVariant,
   type FormState,
-  type VariantForm,
 } from "@/components/admin/productTypes";
 
 function productToForm(p: Product): FormState {
@@ -109,15 +110,16 @@ export default function ProductsManager() {
       setProducts(prods);
       setCategories(cats);
       setSubcategories(subs);
-    } catch (err: any) {
-      setError(err.message || "Failed to load products");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to load products"));
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // first load runs after mount (state is only set from the async callback)
   useEffect(() => {
-    load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const toggleExpand = (id: string) => {
@@ -210,8 +212,8 @@ export default function ProductsManager() {
 
       closeModal();
       await load();
-    } catch (err: any) {
-      setFormError(err.message || "Save failed");
+    } catch (err) {
+      setFormError(errorMessage(err, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -222,8 +224,8 @@ export default function ProductsManager() {
     try {
       await deleteProduct(p.id);
       await load();
-    } catch (err: any) {
-      alert(err.message || "Delete failed");
+    } catch (err) {
+      alert(errorMessage(err, "Delete failed"));
     }
   };
 

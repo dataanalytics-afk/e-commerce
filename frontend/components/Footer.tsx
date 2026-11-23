@@ -30,18 +30,33 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/#products" className="hover:text-amber-400 transition">
+                <Link href="/shop" className="hover:text-amber-400 transition">
                   Products
                 </Link>
               </li>
               <li>
-                <Link href="/#about" className="hover:text-amber-400 transition">
+                <Link href="/about" className="hover:text-amber-400 transition">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/#services" className="hover:text-amber-400 transition">
+                <Link href="/services" className="hover:text-amber-400 transition">
                   Services
+                </Link>
+              </li>
+              <li>
+                <Link href="/finder" className="hover:text-amber-400 transition">
+                  Product finder
+                </Link>
+              </li>
+              <li>
+                <Link href="/learn/viscosity" className="hover:text-amber-400 transition">
+                  Oil grades explained
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-amber-400 transition">
+                  Contact
                 </Link>
               </li>
               <li>

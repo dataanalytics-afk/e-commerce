@@ -13,6 +13,8 @@ import Certifications from "@/components/Certifications";
 import Services from "@/components/Services";
 import CTA from "@/components/CTA";
 import MobileCartBar from "@/components/MobileCartBar";
+import MotionLayer from "@/components/MotionLayer";
+import TreadDivider from "@/components/TreadDivider";
 
 export default function HomePage() {
   const [selected, setSelected] = useState<string | null>(null);
@@ -37,14 +39,25 @@ export default function HomePage() {
         <div id="product-range">
           <ProductGrid selectedSlug={selected} />
         </div>
-        <AboutSection />
-        <WhyUs />
-        <Certifications />
+        <TreadDivider />
+        <div data-reveal>
+          <AboutSection />
+        </div>
+        <div data-reveal>
+          <WhyUs />
+        </div>
+        <div data-reveal>
+          <Certifications />
+        </div>
+        <TreadDivider dark />
         <Services />
-        <CTA />
+        <div data-reveal>
+          <CTA />
+        </div>
       </main>
       <Footer />
       <MobileCartBar />
+      <MotionLayer />
     </div>
   );
 }

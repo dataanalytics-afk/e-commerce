@@ -1,57 +1,40 @@
-# Oltimo E-commerce Frontend
+# Oltimo storefront
 
-Next.js frontend for Oltimo Lubes & Chemicals — premium industrial & automotive lubricants, tyres and batteries.
+Next.js shop for Oltimo Lubes & Chemicals — lubricants, tyres and batteries.
+Talks to the Express API in `../backend`.
 
-## Structure
-
-```
-frontend/
-├── app/
-│   ├── page.tsx                 # Home (composes sections)
-│   ├── layout.tsx               # Root layout + AuthProvider
-│   ├── login/page.tsx           # Login
-│   ├── signup/page.tsx          # Sign up
-│   └── dashboard/
-│       ├── customer/page.tsx    # Customer dashboard
-│       └── admin/page.tsx       # Admin dashboard
-├── components/                  # Reusable UI sections
-│   ├── Header.tsx
-│   ├── Footer.tsx
-│   ├── Hero.tsx
-│   ├── Stats.tsx
-│   ├── CategorySelector.tsx
-│   ├── ProductGrid.tsx
-│   ├── AboutSection.tsx
-│   ├── WhyUs.tsx
-│   ├── Certifications.tsx
-│   ├── Services.tsx
-│   └── CTA.tsx
-└── lib/
-    ├── data.ts                  # Products, categories, content
-    └── auth.tsx                 # Mock auth context (localStorage)
-```
-
-## Getting Started
+## Getting started
 
 ```bash
+cp .env.example .env.local   # or create it with the line below
 npm install
-npm run dev
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+`.env.local`:
 
-## Demo Accounts
+```
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+```
 
-| Role     | Email                  | Password     |
-|----------|------------------------|--------------|
-| Admin    | admin@oltimo.co.in     | admin123     |
-| Customer | customer@example.com   | customer123  |
+## Accounts
 
-## Features
+Customers sign up on `/signup`. The first admin comes from the backend seed
+(`npm run db:seed` in `../backend`) — change its password after the first login.
 
-- Modular, scalable component architecture
-- Login / Signup with role-based redirects
-- Customer dashboard (orders, stats, quick actions)
-- Admin dashboard (overview, orders, products, customers)
-- Responsive design with Tailwind CSS v4
-- Mock authentication (ready to swap for real backend)
+## What's here
+
+- `app/` — home, product and variant pages, checkout, order detail,
+  customer and admin dashboards, login/signup
+- `components/` — page sections and the admin managers (products,
+  categories, subcategories, orders)
+- `lib/` — API client (auto-refreshes the access token), auth, cart
+  (saved in the browser), toasts, typed API helpers
+
+## Behaviour worth knowing
+
+- Stock is reserved when an order is placed; two buyers can't take the last unit.
+- Customers can cancel their own order while it is still **pending**; the
+  stock goes back. Admins can change any status (cancel returns stock,
+  re-opening takes it again).
+- Inactive products are hidden from visitors but visible to admins.

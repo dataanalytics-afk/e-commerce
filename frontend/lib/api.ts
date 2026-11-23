@@ -118,3 +118,7 @@ export async function api<T>(
 
   return data as T;
 }
+/** A readable message from anything thrown, with a fallback */
+export function errorMessage(err: unknown, fallback = "Something went wrong") {
+  return err instanceof Error && err.message ? err.message : fallback;
+}

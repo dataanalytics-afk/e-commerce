@@ -15,7 +15,7 @@ import Footer from "@/components/Footer";
 const signupSchema = z
   .object({
     firstName: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name cannot exceed 100 characters"),
-    lastName: z.string().min(1).max(100).optional(),
+    lastName: z.string().trim().max(100, "Last name cannot exceed 100 characters").optional(),
     email: z
       .string()
       .trim()
@@ -24,9 +24,9 @@ const signupSchema = z
       .transform((value) => value.toLowerCase()),
     phone: z
       .string()
-      .min(10)
-      .max(10)
-      .regex(/^[0-9+\-\s]+$/, "Invalid phone number"),
+      .trim()
+      .transform((v) => v.replace(/[\s-]/g, ""))
+      .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a valid 10-digit mobile number"),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
@@ -134,15 +134,15 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                 <input
                   id="firstName"
                   type="text"
-                  autoComplete="firstName"
+                  autoComplete="given-name"
                   {...register("firstName")}
                   aria-invalid={!!errors.firstName}
-                  aria-describedby={errors.firstName ? "name-error" : undefined}
+                  aria-describedby={errors.firstName ? "firstName-error" : undefined}
                   className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
-                  placeholder="John Doe"
+                  placeholder="Rahul"
                 />
                 {errors.firstName && (
-                  <p id="name-error" role="alert" className="mt-1 text-sm text-red-600">
+                  <p id="firstName-error" role="alert" className="mt-1 text-sm text-red-600">
                     {errors.firstName.message}
                   </p>
                 )}
@@ -158,15 +158,14 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                 <input
                   id="lastName"
                   type="text"
-                  autoComplete="lastName"
+                  autoComplete="family-name"
                   {...register("lastName")}
                   aria-invalid={!!errors.lastName}
-                  aria-describedby={errors.lastName ? "name-error" : undefined}
+                  aria-describedby={errors.lastName ? "lastName-error" : undefined}
                   className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
-                  placeholder="John Doe"
                 />
                 {errors.lastName && (
-                  <p id="name-error" role="alert" className="mt-1 text-sm text-red-600">
+                  <p id="lastName-error" role="alert" className="mt-1 text-sm text-red-600">
                     {errors.lastName.message}
                   </p>
                 )}
@@ -205,18 +204,21 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                 </label>
                 <input
                   id="phone"
-                  type="text"
-                  autoComplete="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
                   {...register("phone")}
                   aria-invalid={!!errors.phone}
-                  aria-describedby={errors.phone ? "name-error" : undefined}
+                  aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
                   className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
-                  placeholder="John Doe"
+                  placeholder="98765 43210"
                 />
-                {errors.phone && (
-                  <p id="name-error" role="alert" className="mt-1 text-sm text-red-600">
+                {errors.phone ? (
+                  <p id="phone-error" role="alert" className="mt-1 text-sm text-red-600">
                     {errors.phone.message}
                   </p>
+                ) : (
+                  <p id="phone-hint" className="mt-1 text-xs text-gray-500">10-digit mobile number</p>
                 )}
               </div>
 

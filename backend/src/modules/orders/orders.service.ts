@@ -1,18 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
 import { productVariants } from "../products/product-variants.schema.js";
 import { products } from "../products/products.schema.js";
-import {
-  createOrderWithItems,
-  findAllOrders,
-  findOrderById,
-  findOrdersByUserId,
-  updateOrderStatus,
-} from "./orders.repository.js";
-import type {
-  CreateOrderInput,
-  UpdateOrderStatusInput,
-} from "./orders.validator.js";
+import { findAllOrders, findOrderById, findOrdersByUserId } from "./orders.repository.js";
+import { orderItems, orders, type Order } from "./orders.schema.js";
+import type { CreateOrderInput, UpdateOrderStatusInput } from "./orders.validator.js";
 
 export class OrderError extends Error {
   constructor(
@@ -24,82 +16,75 @@ export class OrderError extends Error {
   }
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Place an order. Everything happens in ONE transaction and stock is taken
+ * with a conditional update (`stock >= qty`), so two customers can never both
+ * buy the last unit, and a failure leaves stock untouched.
+ */
 export async function createOrder(userId: string, input: CreateOrderInput) {
-  const lineItems = [];
+  // the same variant twice in one cart counts as one line
+  const qtyByVariant = new Map<string, number>();
+  for (const i of input.items) qtyByVariant.set(i.variantId, (qtyByVariant.get(i.variantId) ?? 0) + i.quantity);
 
-  for (const item of input.items) {
-    const [variant] = await db
-      .select()
+  return db.transaction(async (tx) => {
+    const ids = [...qtyByVariant.keys()];
+    const rows = await tx
+      .select({ variant: productVariants, product: products })
       .from(productVariants)
-      .where(eq(productVariants.id, item.variantId))
-      .limit(1);
+      .innerJoin(products, eq(productVariants.productId, products.id))
+      .where(inArray(productVariants.id, ids));
+    const byId = new Map(rows.map((r) => [r.variant.id, r]));
 
-    if (!variant) {
-      throw new OrderError(`Variant not found: ${item.variantId}`, 400);
+    const lines = [];
+    for (const [variantId, quantity] of qtyByVariant) {
+      const row = byId.get(variantId);
+      if (!row) throw new OrderError("An item in your cart no longer exists. Please refresh your cart.", 400);
+      if (!row.product.isActive) throw new OrderError(`"${row.product.name}" is no longer available`, 400);
+
+      const [taken] = await tx
+        .update(productVariants)
+        .set({ stock: sql`${productVariants.stock} - ${quantity}`, updatedAt: new Date() })
+        .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, quantity)))
+        .returning({ id: productVariants.id });
+      if (!taken) {
+        throw new OrderError(
+          `Only ${row.variant.stock} left of "${row.product.name} (${row.variant.name})". Please lower the quantity.`,
+          409,
+        );
+      }
+
+      lines.push({
+        productId: row.product.id,
+        variantId,
+        productName: row.product.name,
+        variantName: row.variant.name,
+        unitPrice: row.variant.price,
+        quantity,
+        lineTotal: row.variant.price * quantity,
+      });
     }
 
-    if (variant.stock < item.quantity) {
-      throw new OrderError(
-        `Insufficient stock for variant "${variant.name}" (available: ${variant.stock})`,
-        400,
-      );
-    }
-
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, variant.productId))
-      .limit(1);
-
-    if (!product || !product.isActive) {
-      throw new OrderError("Product is not available", 400);
-    }
-
-    const lineTotal = variant.price * item.quantity;
-    lineItems.push({
-      productId: product.id,
-      variantId: variant.id,
-      productName: product.name,
-      variantName: variant.name,
-      unitPrice: variant.price,
-      quantity: item.quantity,
-      lineTotal,
-    });
-  }
-
-  const total = lineItems.reduce((s, i) => s + i.lineTotal, 0);
-
-  // Decrement stock
-  for (const item of input.items) {
-    const [variant] = await db
-      .select()
-      .from(productVariants)
-      .where(eq(productVariants.id, item.variantId))
-      .limit(1);
-    if (!variant) continue;
-
-    await db
-      .update(productVariants)
-      .set({
-        stock: variant.stock - item.quantity,
-        updatedAt: new Date(),
+    const [order] = await tx
+      .insert(orders)
+      .values({
+        userId,
+        total: lines.reduce((s, l) => s + l.lineTotal, 0),
+        shippingName: input.shippingName,
+        shippingPhone: input.shippingPhone,
+        shippingAddress: input.shippingAddress,
+        notes: input.notes ?? null,
+        status: "pending",
       })
-      .where(eq(productVariants.id, item.variantId));
-  }
+      .returning();
+    const items = await tx
+      .insert(orderItems)
+      .values(lines.map((l) => ({ ...l, orderId: order.id })))
+      .returning();
 
-  const { order, items } = await createOrderWithItems(
-    {
-      userId,
-      total,
-      shippingName: input.shippingName,
-      shippingPhone: input.shippingPhone,
-      shippingAddress: input.shippingAddress,
-      notes: input.notes,
-    },
-    lineItems,
-  );
-
-  return { ...order, items };
+    return { ...order, items };
+  });
 }
 
 export async function getMyOrders(userId: string) {
@@ -112,28 +97,60 @@ export async function getAllOrders() {
 
 export async function getOrderById(id: string, userId?: string, isAdmin?: boolean) {
   const order = await findOrderById(id);
-  if (!order) {
-    throw new OrderError("Order not found", 404);
-  }
-  if (!isAdmin && order.userId !== userId) {
+  if (!order || (!isAdmin && order.userId !== userId)) {
     throw new OrderError("Order not found", 404);
   }
   return order;
 }
 
-export async function changeOrderStatus(
-  id: string,
-  input: UpdateOrderStatusInput,
-) {
-  const existing = await findOrderById(id);
-  if (!existing) {
-    throw new OrderError("Order not found", 404);
+/** Give stock back (cancel) or take it again (un-cancel) for every line */
+async function moveStock(tx: Tx, orderId: string, direction: "restore" | "take") {
+  const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  for (const l of lines) {
+    if (!l.variantId) continue; // variant was deleted since — nothing to restore
+    if (direction === "restore") {
+      await tx
+        .update(productVariants)
+        .set({ stock: sql`${productVariants.stock} + ${l.quantity}`, updatedAt: new Date() })
+        .where(eq(productVariants.id, l.variantId));
+    } else {
+      const [ok] = await tx
+        .update(productVariants)
+        .set({ stock: sql`${productVariants.stock} - ${l.quantity}`, updatedAt: new Date() })
+        .where(and(eq(productVariants.id, l.variantId), gte(productVariants.stock, l.quantity)))
+        .returning({ id: productVariants.id });
+      if (!ok) throw new OrderError(`Not enough stock to re-open this order (${l.productName} – ${l.variantName})`, 409);
+    }
   }
+}
 
-  const updated = await updateOrderStatus(id, input.status);
-  if (!updated) {
-    throw new OrderError("Order not found", 404);
+async function setStatus(id: string, next: Order["status"]) {
+  return db.transaction(async (tx) => {
+    const [cur] = await tx.select().from(orders).where(eq(orders.id, id)).limit(1).for("update");
+    if (!cur) throw new OrderError("Order not found", 404);
+    if (cur.status === next) return cur;
+
+    if (next === "cancelled") await moveStock(tx, id, "restore");
+    else if (cur.status === "cancelled") await moveStock(tx, id, "take");
+
+    const [row] = await tx.update(orders).set({ status: next, updatedAt: new Date() }).where(eq(orders.id, id)).returning();
+    return row;
+  });
+}
+
+/** Admin status change; cancelling returns stock, re-opening takes it again */
+export async function changeOrderStatus(id: string, input: UpdateOrderStatusInput) {
+  await setStatus(id, input.status);
+  return findOrderById(id);
+}
+
+/** A customer cancels their own order while it is still pending */
+export async function cancelMyOrder(id: string, userId: string) {
+  const order = await findOrderById(id);
+  if (!order || order.userId !== userId) throw new OrderError("Order not found", 404);
+  if (order.status !== "pending") {
+    throw new OrderError("This order is already being processed and can't be cancelled online. Please call us.", 409);
   }
-
+  await setStatus(id, "cancelled");
   return findOrderById(id);
 }

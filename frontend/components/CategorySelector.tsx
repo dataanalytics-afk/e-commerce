@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { DEFAULT_CATEGORIES } from "@/lib/data";
 import { fetchCategories, type Category } from "@/lib/products";
+import CategoryArt from "@/components/CategoryArt";
 
 interface CategorySelectorProps {
   selected: string | null;
@@ -60,7 +61,7 @@ export default function CategorySelector({
   }, []);
 
   return (
-    <section id="products" className="py-16 md:py-20">
+    <section id="categories" className="scroll-mt-20 py-16 md:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
@@ -78,7 +79,7 @@ export default function CategorySelector({
               <div
                 key={category.slug}
                 onClick={() => onSelect(category.slug)}
-                className={`group relative cursor-pointer rounded-2xl overflow-hidden bg-white border transition-all duration-300 ${
+                className={`cat-card group relative cursor-pointer rounded-2xl overflow-hidden bg-white border transition-[box-shadow,border-color] duration-200 ${isSelected ? "is-selected " : ""}${
                   isSelected
                     ? "border-amber-500 shadow-xl shadow-amber-100 ring-2 ring-amber-500 ring-offset-2"
                     : "border-gray-200 hover:border-amber-300 hover:shadow-xl"
@@ -92,7 +93,10 @@ export default function CategorySelector({
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                     sizes="(max-width: 768px) 100vw, 33vw"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="absolute bottom-4 right-4">
+                    <CategoryArt slug={category.slug} />
+                  </div>
                   <div className="absolute top-4 left-4">
                     <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-gray-800 shadow-sm">
                       {category.badge}

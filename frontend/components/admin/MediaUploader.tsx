@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { useState } from "react";
 import { uploadMedia, type UploadedMedia } from "@/lib/upload";
 import type { MediaItem } from "@/lib/products";
@@ -36,8 +38,8 @@ export default function MediaUploader({
         });
       }
       onChange([...value, ...uploaded]);
-    } catch (err: any) {
-      setError(err.message || "Upload failed");
+    } catch (err) {
+      setError(errorMessage(err, "Upload failed"));
     } finally {
       setUploading(false);
     }

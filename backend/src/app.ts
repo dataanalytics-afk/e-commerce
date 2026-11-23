@@ -3,7 +3,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 
-import { env } from "./config/env.js";
+import { corsOrigins, env } from "./config/env.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 
 
@@ -15,16 +15,23 @@ import uploadRoutes from "./modules/upload/upload.routes.js";
 import orderRoutes from "./modules/orders/orders.routes.js";
 import addressesRoutes from "./modules/addresses/addresses.routes.js"
 import subcategoryRoutes from "./modules/subcategories/subcategories.routes.js";
+import misRoutes from "./modules/mis/mis.routes.js";
+import salesRoutes from "./modules/sales/sales.routes.js";
+import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
 
 export const app = express();
 
 app.disable("x-powered-by");
 
+// Behind Render's proxy: use the real client IP (rate limits are per visitor,
+// not one shared bucket for the whole site)
+if (env.NODE_ENV === "production") app.set("trust proxy", 1);
+
 app.use(helmet());
 
 app.use(
   cors({
-    origin: env.CORS_ORIGIN,
+    origin: corsOrigins,
     credentials: true,
   }),
 );
@@ -49,5 +56,8 @@ app.use("/api/v1/subcategories", subcategoryRoutes);
 app.use("/api/v1/upload", uploadRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/addresses", addressesRoutes);
+app.use("/api/v1/mis", misRoutes);
+app.use("/api/v1/sales", salesRoutes);
+app.use("/api/v1/enquiries", enquiryRoutes);
 
 app.use(errorMiddleware);

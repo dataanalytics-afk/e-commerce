@@ -6,6 +6,8 @@ import { CategoryError } from "../modules/categories/categories.service.js";
 import { UploadError } from "../modules/upload/upload.service.js";
 import { OrderError } from "../modules/orders/orders.service.js";
 import { SubcategoryError } from "../modules/subcategories/subcategories.service.js";
+import { AddressError } from "../modules/addresses/addresses.service.js";
+import { MisError } from "../modules/mis/mis.errors.js";
 
 export const errorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
   if (
@@ -15,7 +17,9 @@ export const errorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
     err instanceof CategoryError ||
     err instanceof UploadError ||
     err instanceof OrderError ||
-    err instanceof SubcategoryError
+    err instanceof SubcategoryError ||
+    err instanceof AddressError ||
+    err instanceof MisError
   ) {
     res.status(err.statusCode).json({
       success: false,

@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/lib/auth";
 import {
+  cancelMyOrder,
   fetchOrderById,
   statusColor,
   updateOrderStatus,
@@ -73,7 +74,7 @@ function OrderDetailContent() {
     }
 
     if (user) {
-      load();
+      void Promise.resolve().then(load);
     }
   }, [user, isLoading, load, router, id]);
 
@@ -92,6 +93,20 @@ function OrderDetailContent() {
       success(`Status updated to ${status}`);
     } catch (e: unknown) {
       toastError(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const onCancel = async () => {
+    if (!order) return;
+    if (!confirm("Cancel this order? This can't be undone.")) return;
+    setUpdating(true);
+    try {
+      setOrder(await cancelMyOrder(order.id));
+      success("Order cancelled");
+    } catch (e: unknown) {
+      toastError(e instanceof Error ? e.message : "Could not cancel the order");
     } finally {
       setUpdating(false);
     }
@@ -167,6 +182,22 @@ function OrderDetailContent() {
                       </option>
                     ))}
                   </select>
+                </div>
+              )}
+
+              {user?.role !== "admin" && order.status === "pending" && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                  <p className="text-sm text-amber-900">
+                    Changed your mind? You can cancel until we start processing the order.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onCancel}
+                    disabled={updating}
+                    className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {updating ? "Cancelling…" : "Cancel order"}
+                  </button>
                 </div>
               )}
 

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 
 function CartIcon({ className = "w-5 h-5" }: { className?: string }) {
@@ -15,7 +15,18 @@ function CartIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+const NAV = [
+  { href: "/", label: "Home" },
+  { href: "/shop", label: "Shop" },
+  { href: "/finder", label: "Finder" },
+  { href: "/about", label: "About" },
+  { href: "/services", label: "Services" },
+  { href: "/contact", label: "Contact" },
+];
+
 export default function Header() {
+  const pathname = usePathname();
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const { user, logout } = useAuth();
   const { count } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -60,11 +71,16 @@ export default function Header() {
             </Link>
 
             <nav className="hidden lg:flex items-center gap-8">
-              <Link href="/" className={navLink}>Home</Link>
-              <Link href="/#products" className={navLink}>Shop</Link>
-              <Link href="/#about" className={navLink}>About</Link>
-              <Link href="/#services" className={navLink}>Services</Link>
-              <Link href="/#contact" className={navLink}>Contact</Link>
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                  className={`${navLink} ${isActive(item.href) ? "!text-gray-900 after:!w-full" : ""}`}
+                >
+                  {item.label}
+                </Link>
+              ))}
             </nav>
 
             <div className="hidden lg:flex items-center gap-2">
@@ -145,15 +161,13 @@ export default function Header() {
         {mobileOpen && (
           <div className="lg:hidden border-t border-gray-100 bg-white px-4 py-5 space-y-1 shadow-lg">
             {[
-              ["/", "Home"],
-              ["/#products", "Shop"],
-              ["/#about", "About"],
-              ["/#services", "Services"],
+              ...NAV.map((n) => [n.href, n.label]),
               ["/checkout", `Cart${count > 0 ? ` (${count})` : ""}`],
             ].map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
+                aria-current={isActive(href) ? "page" : undefined}
                 className="block px-3 py-2.5 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"
                 onClick={() => setMobileOpen(false)}
               >

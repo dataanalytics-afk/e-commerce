@@ -12,19 +12,20 @@ import {
 } from "./products.controller.js";
 import {
   authenticate,
+  optionalAuthenticate,
   requirePermission,
 } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
 
 // Public — products
-router.get("/", getAllProductsController);
+router.get("/", optionalAuthenticate, getAllProductsController);
 
 // Public — variants (must be before /:id so path matches correctly)
 router.get("/:id/variants", listVariantsController);
 
 // Public — single product
-router.get("/:id", getProductByIdController);
+router.get("/:id", optionalAuthenticate, getProductByIdController);
 
 // Protected — products
 router.post(

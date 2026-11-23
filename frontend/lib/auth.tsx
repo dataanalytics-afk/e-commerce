@@ -8,7 +8,7 @@ import {
   ReactNode,
   useCallback,
 } from "react";
-import { api } from "./api";
+import { api, errorMessage } from "./api";
 
 export interface User {
   id: string;
@@ -41,7 +41,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function normalizeUser(raw: any): User {
+/** User as the API (or old localStorage) may send it; role can be a name or { name } */
+type RawUser = Omit<User, "role" | "lastName"> & {
+  lastName?: string | null;
+  role?: string | { name?: string } | null;
+};
+
+function normalizeUser(raw: RawUser): User {
   const roleName =
     typeof raw.role === "object" && raw.role !== null
       ? raw.role.name
@@ -80,18 +86,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // restore the saved session once, right after mount
   useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem("oltimo_user");
-      const storedToken = localStorage.getItem("oltimo_token");
-      if (storedUser && storedToken) {
-        setUser(normalizeUser(JSON.parse(storedUser)));
-        setToken(storedToken);
+    void Promise.resolve().then(() => {
+      try {
+        const storedUser = localStorage.getItem("oltimo_user");
+        const storedToken = localStorage.getItem("oltimo_token");
+        if (storedUser && storedToken) {
+          setUser(normalizeUser(JSON.parse(storedUser) as RawUser));
+          setToken(storedToken);
+        }
+      } catch {
+        clearSession();
       }
-    } catch {
-      clearSession();
-    }
-    setIsLoading(false);
+      setIsLoading(false);
+    });
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -99,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await api<{
         success: boolean;
         data: {
-          user: any;
+          user: RawUser;
           accessToken: string;
           refreshToken: string;
         };
@@ -119,8 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
 
       return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err.message || "Login failed" };
+    } catch (err) {
+      return { success: false, error: errorMessage(err, "Login failed") };
     }
   };
 
@@ -135,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await api<{
         success: boolean;
         data: {
-          user: any;
+          user: RawUser;
           accessToken: string;
           refreshToken: string;
         };
@@ -155,8 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
 
       return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err.message || "Signup failed" };
+    } catch (err) {
+      return { success: false, error: errorMessage(err, "Signup failed") };
     }
   };
 

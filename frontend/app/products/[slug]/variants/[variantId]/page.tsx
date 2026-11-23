@@ -1,5 +1,7 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -48,8 +50,8 @@ function VariantDetailContent() {
         const v = p.variants?.find((x) => x.id === variantId) ?? null;
         if (!v) setError("Variant not found");
         setVariant(v);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || "Not found");
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, "Not found"));
       } finally {
         if (!cancelled) setLoading(false);
       }

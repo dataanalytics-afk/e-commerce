@@ -42,27 +42,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const initialized = useRef(false);
   const previousUserId = useRef<string | null>(null);
 
+  // Restore the saved cart once auth has loaded. (It used to be wiped on every
+  // reload for guests, which lost their cart.)
   useEffect(() => {
     if (isLoading || initialized.current) return;
     initialized.current = true;
 
     try {
-      const navigation = performance.getEntriesByType(
-        "navigation",
-      )[0] as PerformanceNavigationTiming | undefined;
-      if (!user && navigation?.type === "reload") {
-        localStorage.removeItem(STORAGE_KEY);
-      } else {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        // Hydrate persisted cart state after auth has finished loading.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (raw) setItems(JSON.parse(raw));
-      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const saved = raw ? (JSON.parse(raw) as CartItem[]) : [];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
+      if (Array.isArray(saved) && saved.length) setItems(saved);
     } catch {
-      /* ignore */
+      /* corrupt storage: start empty */
     }
     setReady(true);
-  }, [isLoading, user]);
+  }, [isLoading]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -78,18 +73,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, ready]);
-
-  useEffect(() => {
-    if (!ready || isLoading || user || items.length === 0) return;
-
-    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", warnBeforeLeaving);
-    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, [items.length, isLoading, ready, user]);
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {

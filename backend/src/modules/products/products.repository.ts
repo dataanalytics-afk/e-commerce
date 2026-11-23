@@ -1,4 +1,6 @@
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
+import { productMedia, variantMedia } from "./product-media.schema.js";
+import { productDescriptionBlocks } from "./product-description.schema.js";
 import { db } from "../../config/database.js";
 import { products, type NewProduct } from "./products.schema.js";
 import { productVariants } from "./product-variants.schema.js";
@@ -87,28 +89,56 @@ export async function createProductWithVariants(
   });
 }
 
-export async function findAllProducts() {
-  const rows = await db.select().from(products).orderBy(products.createdAt);
+/**
+ * All products with variants, media and description blocks in five queries
+ * total (was five per product). `onlyActive` hides inactive products.
+ */
+export async function findAllProducts(onlyActive = false) {
+  const rows = await db
+    .select()
+    .from(products)
+    .where(onlyActive ? eq(products.isActive, true) : undefined)
+    .orderBy(products.createdAt);
+  if (!rows.length) return [];
 
-  return Promise.all(
-    rows.map(async (product) => {
-      const variants = await db
+  const productIds = rows.map((p) => p.id);
+  const [variants, pMedia, blocks] = await Promise.all([
+    db.select().from(productVariants).where(inArray(productVariants.productId, productIds)),
+    db.select().from(productMedia).where(inArray(productMedia.productId, productIds)).orderBy(asc(productMedia.sortOrder)),
+    db
+      .select()
+      .from(productDescriptionBlocks)
+      .where(inArray(productDescriptionBlocks.productId, productIds))
+      .orderBy(asc(productDescriptionBlocks.sortOrder)),
+  ]);
+  const vMedia = variants.length
+    ? await db
         .select()
-        .from(productVariants)
-        .where(eq(productVariants.productId, product.id));
+        .from(variantMedia)
+        .where(inArray(variantMedia.variantId, variants.map((v) => v.id)))
+        .orderBy(asc(variantMedia.sortOrder))
+    : [];
 
-      const variantsWithMedia = await Promise.all(
-        variants.map(async (v) => ({
-          ...v,
-          media: await findVariantMedia(v.id),
-        })),
-      );
+  const group = <T, K extends keyof T>(list: T[], key: K) => {
+    const m = new Map<T[K], T[]>();
+    for (const x of list) {
+      const arr = m.get(x[key]);
+      if (arr) arr.push(x);
+      else m.set(x[key], [x]);
+    }
+    return m;
+  };
+  const variantsBy = group(variants, "productId");
+  const pMediaBy = group(pMedia, "productId");
+  const blocksBy = group(blocks, "productId");
+  const vMediaBy = group(vMedia, "variantId");
 
-      const media = await findProductMedia(product.id);
-      const descriptionBlocks = await findDescriptionBlocks(product.id);
-      return { ...product, media, descriptionBlocks, variants: variantsWithMedia };
-    }),
-  );
+  return rows.map((product) => ({
+    ...product,
+    media: pMediaBy.get(product.id) ?? [],
+    descriptionBlocks: blocksBy.get(product.id) ?? [],
+    variants: (variantsBy.get(product.id) ?? []).map((v) => ({ ...v, media: vMediaBy.get(v.id) ?? [] })),
+  }));
 }
 
 export async function findProductById(id: string) {

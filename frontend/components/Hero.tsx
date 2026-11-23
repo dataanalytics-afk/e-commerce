@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { heroSlides } from "@/lib/data";
+import HeroScene from "@/components/HeroScene";
+import { useReducedMotion } from "@/lib/motion";
 
 interface HeroProps {
   onSelectCategory?: (id: string) => void;
@@ -10,15 +12,19 @@ interface HeroProps {
 
 export default function Hero({ onSelectCategory }: HeroProps) {
   const [heroIndex, setHeroIndex] = useState(0);
+  const reduced = useReducedMotion();
 
+  // auto-advance, except for visitors who asked for less motion
   useEffect(() => {
+    if (reduced) return;
     const interval = setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 5000);
+    }, 6000);
     return () => clearInterval(interval);
-  }, []);
+  }, [reduced]);
 
   return (
+    <>
     <section id="home" className="relative h-[min(88vh,640px)] md:h-[620px] overflow-hidden bg-gray-900">
       {heroSlides.map((slide, index) => (
         <div
@@ -35,7 +41,7 @@ export default function Hero({ onSelectCategory }: HeroProps) {
             priority={index === 0}
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/60" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
           <div className="absolute inset-0 flex items-center">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
@@ -73,6 +79,11 @@ export default function Hero({ onSelectCategory }: HeroProps) {
         </div>
       ))}
 
+      {/* workshop scene: plays once, independent of the slides */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-[44%] max-w-[560px] items-center pr-8 lg:flex">
+        <HeroScene />
+      </div>
+
       <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-20 flex gap-2">
         {heroSlides.map((_, index) => (
           <button
@@ -89,5 +100,13 @@ export default function Hero({ onSelectCategory }: HeroProps) {
         ))}
       </div>
     </section>
+
+    {/* phones/tablets: the same scene, as its own band under the hero */}
+    <div className="bg-gray-950 px-6 pb-14 pt-6 lg:hidden">
+      <div className="mx-auto max-w-md">
+        <HeroScene />
+      </div>
+    </div>
+    </>
   );
 }

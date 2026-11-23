@@ -50,9 +50,12 @@ export const createProductController: RequestHandler = async (req, res, next) =>
   }
 };
 
-export const getAllProductsController: RequestHandler = async (_req, res, next) => {
+const canSeeInactive = (req: Parameters<RequestHandler>[0]) =>
+  Boolean(req.user?.permissions.includes("product:update"));
+
+export const getAllProductsController: RequestHandler = async (req, res, next) => {
   try {
-    const products = await getAllProducts();
+    const products = await getAllProducts(canSeeInactive(req));
     res.status(200).json({ success: true, data: products });
   } catch (error) {
     next(error);
@@ -66,9 +69,10 @@ export const getProductByIdController: RequestHandler = async (req, res, next) =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         idOrSlug,
       );
+    const staff = canSeeInactive(req);
     const product = isUuid
-      ? await getProductById(idOrSlug)
-      : await getProductBySlug(idOrSlug);
+      ? await getProductById(idOrSlug, staff)
+      : await getProductBySlug(idOrSlug, staff);
     res.status(200).json({ success: true, data: product });
   } catch (error) {
     next(error);

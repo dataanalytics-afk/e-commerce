@@ -1,6 +1,9 @@
 "use client";
 
+import { errorMessage } from "@/lib/api";
+
 import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -15,6 +18,8 @@ import {
 import { useCart } from "@/lib/cart";
 import { useToast } from "@/lib/toast";
 import { Skeleton } from "@/components/Skeleton";
+import PackSizePicker from "@/components/PackSizePicker";
+import RelatedProducts from "@/components/RelatedProducts";
 
 function ProductDetailInner() {
   const { slug } = useParams<{ slug: string }>();
@@ -52,8 +57,8 @@ function ProductDetailInner() {
             ?.media?.find((m) => m.resourceType === "image")?.url ??
           null;
         setMainImage(img);
-      } catch (e: any) {
-        if (!cancelled) setError(e.message || "Product not found");
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e, "Product not found"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -124,7 +129,7 @@ function ProductDetailInner() {
       <Header />
       <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-10">
         <Link
-          href="/#products"
+          href="/shop"
           className="text-sm text-amber-600 font-medium hover:underline mb-6 inline-block"
         >
           ← Back to products
@@ -157,18 +162,20 @@ function ProductDetailInner() {
         ) : (
           <div className="flex flex-col gap-6">
             <div>
-       
-<div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md mx-auto aspect-square flex items-center justify-center overflow-hidden">
-  {mainImage ? (
-    <img
-      src={mainImage}
-      alt={product.name}
-      className="w-full h-full object-contain p-8"
-    />
-  ) : (
-    <span>No image</span>
-  )}
-</div>
+              <div className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                {mainImage ? (
+                  <Image
+                    src={mainImage}
+                    alt={product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 768px) 100vw, 448px"
+                    className="object-contain p-8"
+                  />
+                ) : (
+                  <span className="text-sm text-gray-400">No image</span>
+                )}
+              </div>
 
               {gallery.length > 1 && (
                 <div className="flex gap-2 mt-3 overflow-x-auto">
@@ -206,34 +213,13 @@ function ProductDetailInner() {
               )}
 
               <div className="mt-6">
-                <h2 className="text-sm font-semibold text-gray-700 mb-2">
-                  Variants
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {product.variants?.map((v) => {
-                    const oos = v.stock < 1;
-                    return (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => onPickVariant(v.id!)}
-                        className={`px-3 py-2 rounded-xl border text-sm transition ${
-                          variantId === v.id
-                            ? "border-amber-500 bg-amber-50 text-amber-900"
-                            : "border-gray-200 hover:border-gray-300"
-                        } ${oos ? "opacity-50" : ""}`}
-                      >
-                        <span className="font-medium">{v.name}</span>
-                        <span className="text-gray-500 ml-2">
-                          ₹{toRupees(v.price).toLocaleString()}
-                        </span>
-                        {oos && (
-                          <span className="ml-1 text-red-500 text-xs">OOS</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                <PackSizePicker variants={product.variants ?? []} value={variantId} onChange={onPickVariant} />
+                <p className="mt-2 text-xs text-gray-500">
+                  Not sure which one?{" "}
+                  <Link href="/finder" className="font-semibold text-amber-700 hover:underline">
+                    Use the product finder
+                  </Link>
+                </p>
               </div>
 
               {variant && (
@@ -263,23 +249,29 @@ function ProductDetailInner() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <label className="text-sm text-gray-600">Qty</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={Math.max(1, variant.stock)}
-                      value={qty}
-                      disabled={variant.stock < 1}
-                      onChange={(e) =>
-                        setQty(
-                          Math.min(
-                            variant.stock,
-                            Math.max(1, parseInt(e.target.value, 10) || 1),
-                          ),
-                        )
-                      }
-                      className="w-20 px-2 py-1.5 rounded-lg border text-sm"
-                    />
+                    <div className="flex items-center overflow-hidden rounded-xl border border-gray-300" role="group" aria-label="Quantity">
+                      <button
+                        type="button"
+                        onClick={() => setQty((q) => Math.max(1, q - 1))}
+                        disabled={variant.stock < 1 || qty <= 1}
+                        aria-label="Decrease quantity"
+                        className="px-3 py-2 text-lg font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <span className="min-w-10 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQty((q) => Math.min(variant.stock, q + 1))}
+                        disabled={variant.stock < 1 || qty >= variant.stock}
+                        aria-label="Increase quantity"
+                        className="px-3 py-2 text-lg font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={handleAdd}
@@ -298,6 +290,7 @@ function ProductDetailInner() {
                 </div>
               )}
             </div>
+            <RelatedProducts product={product} />
           </div>
         )}
       </main>
