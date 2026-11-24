@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import Hero from "@/components/Hero";
+import ImmersiveShowcase from "@/components/ImmersiveShowcase";
 import Stats from "@/components/Stats";
 import CategorySelector from "@/components/CategorySelector";
 import ProductGrid from "@/components/ProductGrid";
@@ -33,7 +33,7 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-[var(--background)] text-gray-900">
       <Header />
       <main className="flex-1 pb-20 lg:pb-0">
-        <Hero onSelectCategory={handleSelectCategory} />
+        <ImmersiveShowcase onSelectCategory={handleSelectCategory} />
         <Stats />
         <CategorySelector selected={selected} onSelect={handleSelectCategory} />
         <div id="product-range">

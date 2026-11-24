@@ -1,0 +1,45 @@
+.showcase{background:#080a0d;color:#f7f4ef;overflow:clip;font-family:Arial,Helvetica,sans-serif}
+.showcase h1,.showcase h2,.showcase p{margin:0}
+.showcase button,.primaryLink{display:inline-flex;align-items:center;gap:1.1rem;border:1px solid #e5a72d;background:#e5a72d;color:#14110a;border-radius:2px;padding:.82rem 1.2rem;font-size:.88rem;font-weight:750;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.showcase button:hover,.primaryLink:hover{background:#fff;color:#111;transform:translateY(-2px)}
+.showcase button:focus-visible,.showcase a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.kicker{color:#f4b545!important;font-size:.75rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+.drive{height:250vh;position:relative}
+.driveStage{position:sticky;top:0;height:100vh;min-height:580px;overflow:hidden;background:radial-gradient(ellipse 80% 45% at 50% 46%,#303742 0%,#12171f 49%,#07090d 100%)}
+.horizon{position:absolute;left:0;right:0;top:58%;height:2px;background:linear-gradient(90deg,transparent,#8b8e8f88,transparent);box-shadow:0 0 42px 15px #fff1}
+.road{position:absolute;inset:58% 0 0;background:linear-gradient(#151719,#07090c 70%);transform:perspective(400px) rotateX(13deg);transform-origin:top}
+.road::after{content:"";position:absolute;left:49%;top:12%;width:2%;height:100%;background:linear-gradient(#ffffff00,#e9e8df45 75%,#e9e8df14);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+.carShadow{position:absolute;left:49%;top:78%;width:min(75vw,920px);height:12%;transform:translateX(-50%);background:radial-gradient(ellipse,#000c,transparent 70%);filter:blur(16px)}
+.car{position:absolute;left:50%;top:54%;width:min(82vw,1060px);height:min(62vw,680px);z-index:2;will-change:transform;transform:translate(-50%,-50%) translate3d(10vw,-65px,0) scale(.38);filter:drop-shadow(0 28px 22px #0009)}
+.contain{object-fit:contain}
+.heroCopy{position:absolute;z-index:3;left:max(5vw,24px);bottom:10vh;width:min(550px,46vw);text-shadow:0 2px 16px #000d}
+.heroCopy h1{font-size:clamp(3.2rem,6vw,6.5rem);line-height:.94;letter-spacing:-.055em;font-weight:900;margin:.65rem 0 1.1rem}
+.heroCopy>p:not(.kicker){max-width:32ch;color:#d6d9dd;font-size:clamp(1rem,1.45vw,1.25rem);line-height:1.5;margin-bottom:1.6rem}
+.scrollCue{position:absolute;right:5vw;bottom:5vh;z-index:4;color:#c9cbd0;font-size:.78rem;letter-spacing:.13em;text-transform:uppercase}
+.intro{padding:7rem 5vw 7.5rem;text-align:center;background:radial-gradient(ellipse at 50% 0,#202735,#090b0e 70%)}
+.intro h2{font-size:clamp(2.4rem,4vw,4.5rem);line-height:1.03;letter-spacing:-.04em;margin:1rem auto 3.2rem}
+.categoryLinks{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;max-width:1100px;margin:auto;background:#39404b;border:1px solid #39404b}
+.categoryLinks a{padding:2rem 1.7rem;display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:#fff;text-align:left;font-size:clamp(1.3rem,2vw,2rem);font-weight:700;background:#11151b;transition:background .25s}
+.categoryLinks a:hover{background:#252d38}.categoryLinks span{font-size:.75rem;color:#e5a72d;letter-spacing:.15em}
+.shelfSection{padding:6rem 4vw 5rem;background:linear-gradient(#111214,#060708)}
+.sectionHeading{max-width:1230px;margin:0 auto 2.4rem}.sectionHeading h2,.gearCopy h2,.tyreCopy h2{font-size:clamp(2.8rem,5.4vw,5.7rem);line-height:.96;letter-spacing:-.052em;max-width:12ch;margin:.65rem 0}
+.shelf{position:relative;width:min(100%,1320px);aspect-ratio:16/9;margin:auto;overflow:hidden;box-shadow:0 20px 70px #000b;background:#302720}
+.shelfPhoto{object-fit:cover}
+.batteryColumn{position:absolute;left:25.5%;bottom:45%;width:23%;height:39%;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(11px 15px 8px #000b)}
+.batteryColumn img{width:100%;height:100%;object-fit:contain;object-position:bottom}.batteryRight{left:73.5%}
+.sectionFoot{max-width:1230px;margin:2.1rem auto 0;display:flex;align-items:center;justify-content:space-between;gap:2rem}.sectionFoot p{color:#b7b9bd;font-size:1rem}
+.gearSection{position:relative;display:grid;grid-template-columns:42% 58%;align-items:center;min-height:850px;padding:8rem 5vw;background:radial-gradient(circle at 67% 48%,#292316 0%,#100f0d 41%,#070809 76%)}
+.gearCopy{position:relative;z-index:5}.gearCopy>p:not(.kicker),.tyreCopy>p:not(.kicker){max-width:30ch;color:#b9bdc4;line-height:1.55;font-size:1.1rem;margin:1.4rem 0 2rem}
+.mechanism{position:relative;height:min(60vw,670px);min-height:490px;isolation:isolate}
+.gear{position:absolute;width:48%;aspect-ratio:1;filter:drop-shadow(12px 20px 16px #000a);will-change:transform}
+.gearLeft{left:5%;top:26%}.gearRight{left:44%;top:26%}
+.oilFlow{position:absolute;z-index:2;left:47%;top:48%;width:38%;height:24px;transform-origin:left;transform:scaleX(0);border-radius:50%;background:linear-gradient(90deg,#ffae2099,#eaa139,#f8ca6b00);box-shadow:0 0 35px #d97b2377;filter:blur(5px);will-change:transform}
+.bottle{position:absolute;z-index:3;width:31%;height:62%;left:63%;top:0%;filter:drop-shadow(20px 23px 20px #000c);will-change:transform}
+.tyreSection{position:relative;min-height:790px;overflow:hidden;padding:8rem 5vw;background:radial-gradient(ellipse at 30% 30%,#222832,#090a0c 73%)}
+.tyreCopy{position:relative;z-index:4;max-width:520px}
+.asphalt{position:absolute;left:-10%;right:-10%;bottom:-20%;height:44%;transform:perspective(900px) rotateX(22deg);background:repeating-linear-gradient(6deg,#1e2023 0 2px,#16181a 3px 7px);box-shadow:0 -20px 70px #0008 inset;border-top:2px solid #45464a}
+.rollingTyre{position:absolute;z-index:3;right:9%;bottom:11%;width:min(39vw,530px);aspect-ratio:1;filter:drop-shadow(20px 30px 12px #000c);will-change:transform}
+.tyreShadow{position:absolute;z-index:2;right:6%;bottom:6%;width:46%;height:11%;background:radial-gradient(ellipse,#000e,transparent 65%);filter:blur(15px)}
+@media(max-width:900px){.drive{height:190vh}.driveStage{min-height:520px}.heroCopy{width:min(520px,76vw);bottom:8vh}.car{top:44%;width:100vw;height:72vw}.gearSection{grid-template-columns:1fr;min-height:1040px;padding:5rem 6vw}.gearCopy h2{max-width:14ch}.mechanism{height:570px;min-height:0}.tyreSection{min-height:750px}.rollingTyre{width:52vw;right:5%}}
+@media(max-width:600px){.drive{height:150vh}.driveStage{min-height:560px}.heroCopy{left:6vw;width:88vw;bottom:9vh}.heroCopy h1{font-size:clamp(3rem,13vw,4.5rem);max-width:9ch}.heroCopy>p:not(.kicker){font-size:1rem;max-width:27ch}.car{top:38%;width:127vw;height:86vw}.scrollCue{display:none}.intro{padding:5rem 6vw}.categoryLinks{grid-template-columns:1fr}.categoryLinks a{padding:1.25rem 1.5rem}.shelfSection{padding:4rem 0 3rem}.sectionHeading,.sectionFoot{padding:0 6vw}.sectionHeading h2{font-size:2.8rem}.shelf{aspect-ratio:1.2}.shelfPhoto{object-position:center}.batteryColumn{width:36%;height:32%;bottom:45%;left:26%}.batteryRight{left:74%}.sectionFoot{align-items:flex-start;flex-direction:column}.gearSection{min-height:850px;padding:4rem 6vw}.gearCopy h2,.tyreCopy h2{font-size:3.1rem}.mechanism{height:360px}.gear{width:51%}.gearLeft{left:0;top:27%}.gearRight{left:42%;top:27%}.bottle{width:34%;height:62%;left:63%;top:0}.oilFlow{left:46%;top:47%}.tyreSection{min-height:750px;padding:4rem 6vw}.rollingTyre{width:73vw;right:9%;bottom:11%}.tyreShadow{width:75%}}
+@media(prefers-reduced-motion:reduce){.drive{height:100vh}.driveStage{position:relative}.showcase button,.primaryLink,.categoryLinks a{transition:none}.car,.gear,.bottle,.oilFlow,.rollingTyre{will-change:auto}}
