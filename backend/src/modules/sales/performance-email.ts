@@ -4,7 +4,7 @@ import { getSettings } from "../mis/settings.service.js";
 import { getSalesPerformance } from "./performance.service.js";
 
 /** Port of spEmailHtml_ / spSendEmail_ (values escaped; inactive list capped) */
-export async function sendPerformanceEmail(day: string, monthly: boolean) {
+export async function sendPerformanceEmail(day: string, monthly: boolean, recipientOverride?: string[]) {
   const { performanceRecipients } = await getSettings();
   const rep = await getSalesPerformance(day);
 
@@ -35,7 +35,7 @@ ${monthly && rep.inactive.length ? `<p style="font-size:12px;color:#475569;">Lon
 </td></tr>`;
 
   const res = await sendMail({
-    to: performanceRecipients,
+    to: recipientOverride ?? performanceRecipients,
     subject: `${monthly ? "Monthly" : "Daily"} Sales Visit Performance — ${label}`,
     html: shell(`${monthly ? "Monthly" : "Daily"} sales performance`, label, body),
   });

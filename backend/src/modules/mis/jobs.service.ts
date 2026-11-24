@@ -10,7 +10,7 @@ import { sendDailyMisEmail, sendExpenseEmail, sendJobAlert, sendTestEmail, sendW
 import { syncExpense } from "./expense.service.js";
 import { addDays, currentHour, currentMinute, isValidDay, today, weekday } from "./mis.dates.js";
 import { MisError } from "./mis.errors.js";
-import { misExpense, misJobRuns } from "./mis.schema.js";
+import { misExpense, misJobRuns, misSettings } from "./mis.schema.js";
 import { getSettings } from "./settings.service.js";
 import { sendPerformanceEmail } from "../sales/performance-email.js";
 
@@ -76,7 +76,7 @@ export async function runJob(job: string, slot: string, steps: Step[]) {
     .where(eq(misJobRuns.id, id));
 
   logger.info(`[mis:${job}] ${slot} -> ${status}`);
-  if (status === "failed" && job !== "manual" && job !== "email-test") {
+  if (status === "failed" && job !== "manual" && job !== "email-test" && job !== "report-email-test") {
     await sendJobAlert(job, slot, results.filter((r) => !r.ok));
   }
   return { job, slot, status, steps: results };
@@ -188,6 +188,56 @@ export async function runTestEmail(to: string) {
   return { ...result, sentAt: at.toISOString() };
 }
 
+const REPORT_TEST_KEY = "scheduledReportEmailTest";
+type ScheduledReportTest = { id: string; to: string; runAt: string };
+
+export async function getScheduledReportTest() {
+  const [row] = await db.select({ value: misSettings.value }).from(misSettings).where(eq(misSettings.key, REPORT_TEST_KEY));
+  if (!row) return null;
+  const schedule = row.value as ScheduledReportTest;
+  const [run] = await db.select({ status: misJobRuns.status, detail: misJobRuns.detail, startedAt: misJobRuns.startedAt, finishedAt: misJobRuns.finishedAt })
+    .from(misJobRuns).where(and(eq(misJobRuns.job, "report-email-test"), eq(misJobRuns.slot, schedule.id)));
+  return { ...schedule, status: run?.status ?? "scheduled", startedAt: run?.startedAt ?? null, finishedAt: run?.finishedAt ?? null, steps: run?.detail?.steps ?? [] };
+}
+
+export async function scheduleReportTest(to: string, runAt: string, userId: string) {
+  if ((await getScheduledReportTest())?.status === "running") throw new MisError("The report test is already running", 409);
+  const when = new Date(runAt);
+  if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now() || when.getTime() > Date.now() + 7 * 86_400_000) {
+    throw new MisError("Choose a future time within the next 7 days", 400);
+  }
+  const schedule: ScheduledReportTest = { id: randomUUID(), to, runAt: when.toISOString() };
+  await db.insert(misSettings).values({ key: REPORT_TEST_KEY, value: schedule, updatedBy: userId })
+    .onConflictDoUpdate({ target: misSettings.key, set: { value: schedule, updatedBy: userId, updatedAt: new Date() } });
+  return schedule;
+}
+
+export async function cancelScheduledReportTest() {
+  const current = await getScheduledReportTest();
+  if (current?.status === "running") throw new MisError("The report test is already running", 409);
+  await db.delete(misSettings).where(eq(misSettings.key, REPORT_TEST_KEY));
+}
+
+async function runDueReportTest() {
+  const schedule = await getScheduledReportTest();
+  if (!schedule || schedule.status !== "scheduled" || Date.parse(schedule.runAt) > Date.now()) return null;
+  const recipient = [schedule.to];
+  const day = addDays(today(), -1);
+  const monthEnd = addDays(`${today().slice(0, 7)}-01`, -1);
+  const { from, to } = lastWeek();
+  const required = (message: string) => {
+    if (!message.startsWith("sent to ")) throw new Error(message);
+    return message;
+  };
+  return runJob("report-email-test", schedule.id, [
+    { name: "daily MIS email", run: async () => required(await sendDailyMisEmail(day, recipient)) },
+    { name: "final expense email", run: async () => required(await sendExpenseEmail(from, to, recipient)) },
+    { name: "weekly report email", run: async () => required(await sendWeeklyReportEmail(from, to, recipient)) },
+    { name: "daily performance email", run: async () => required(await sendPerformanceEmail(day, false, recipient)) },
+    { name: "monthly performance email", run: async () => required(await sendPerformanceEmail(monthEnd, true, recipient)) },
+  ]);
+}
+
 let backfillRunning = false;
 
 /**
@@ -288,6 +338,8 @@ async function tickOnce(): Promise<TickResult> {
 
   const s = await getSettings();
   const dow = weekday(today());
+
+  await run(async () => (await runDueReportTest()) ?? { job: "report-email-test", slot: "none", status: "skipped" });
 
   if (minuteOfDay >= s.morningHour * 60 + s.morningMinute && hour < s.closeHour) await run(jobMorning);
   if (hour >= s.hourlyFrom && hour <= s.hourlyTo) await run(jobHourly);

@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { mailConfigured, trackolapConfigured } from "../../config/env.js";
+import { env, mailConfigured, trackolapConfigured } from "../../config/env.js";
 import { approveDay, getApprovals, getApprovalStatus, unapprove } from "./approval.service.js";
 import { sendDailyMisEmail, sendExpenseEmail, sendWeeklyReportEmail } from "./email.service.js";
 import { buildExpenseWorkbook, buildWeeklyWorkbook, workbookBuffer } from "./reports.service.js";
@@ -7,7 +7,7 @@ import { getWeeklyEvaluation } from "./weekly.service.js";
 import { getAttendance, updateAttendance } from "./attendance.service.js";
 import { getDailyReport } from "./daily-report.service.js";
 import { getExpenses, saveExpenseCell } from "./expense.service.js";
-import { listJobRuns, missingExpenseDays, runManualSync, runTestEmail, startBackfill } from "./jobs.service.js";
+import { cancelScheduledReportTest, getScheduledReportTest, listJobRuns, missingExpenseDays, runManualSync, runTestEmail, scheduleReportTest, startBackfill } from "./jobs.service.js";
 import { addDays, today } from "./mis.dates.js";
 import { DEFAULT_SETTINGS, getSettings, repriceExpenses, updateSettings } from "./settings.service.js";
 import {
@@ -16,6 +16,7 @@ import {
   backfillSchema,
   sendEmailSchema,
   testEmailSchema,
+  scheduleReportTestSchema,
   unapproveSchema,
   weeklyQuerySchema,
   dateQuerySchema,
@@ -39,7 +40,7 @@ const handle =
   };
 
 export const statusController = handle(async (_req, res) => {
-  res.json({ success: true, data: { trackolapConfigured, mailConfigured, today: today() } });
+  res.json({ success: true, data: { trackolapConfigured, mailConfigured, schedulerEnabled: env.MIS_SCHEDULER_ENABLED, externalCronConfigured: Boolean(env.CRON_SECRET), today: today() } });
 });
 
 // ── Approvals ──
@@ -147,6 +148,25 @@ export const testEmailController = handle(async (req, res) => {
     message: sent ? "Test email accepted by email provider" : result.steps[0]?.message ?? "Test email failed",
     data: result,
   });
+});
+
+export const reportTestScheduleController = handle(async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, data: await getScheduledReportTest() });
+});
+
+export const scheduleReportTestController = handle(async (req, res) => {
+  const parsed = scheduleReportTestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(validationFailed(parsed.error.issues));
+    return;
+  }
+  res.status(201).json({ success: true, data: await scheduleReportTest(parsed.data.to, parsed.data.runAt, req.user!.id) });
+});
+
+export const cancelReportTestController = handle(async (_req, res) => {
+  await cancelScheduledReportTest();
+  res.json({ success: true, message: "Scheduled report test cancelled" });
 });
 
 export const dailyReportController = handle(async (req, res) => {

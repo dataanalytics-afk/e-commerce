@@ -106,12 +106,12 @@ ${rows || `<tr><td ${td} colspan="5">No field activity on this day.</td></tr>`}
   return shell("Daily MIS report", dayTitle(r.date), body);
 }
 
-export async function sendDailyMisEmail(day: string) {
+export async function sendDailyMisEmail(day: string, recipientOverride?: string[]) {
   const { misRecipients } = await getSettings();
   const report = await getDailyReport(day);
   const s = report.summary;
   const res = await sendMail({
-    to: misRecipients,
+    to: recipientOverride ?? misRecipients,
     subject: `Daily MIS Report — Oltimo — ${dayTitle(day)}`,
     html: dailyMisHtml(report),
     text: `MIS ${day}: ${s.totalEmployeesActive} active, ${s.totalCompletedVisits}/${s.totalVisits} visits, ${s.totalDistanceKm} km, ${inr(s.totalExpense)}`,
@@ -119,7 +119,7 @@ export async function sendDailyMisEmail(day: string) {
   return describeMail(res);
 }
 
-export async function sendExpenseEmail(from: string, to: string) {
+export async function sendExpenseEmail(from: string, to: string, recipientOverride?: string[]) {
   const { expenseRecipients } = await getSettings();
   const { workbook, filename, totals, employees } = await buildExpenseWorkbook(from, to);
   const range = `${dayTitle(from)} to ${dayTitle(to)}`;
@@ -127,7 +127,7 @@ export async function sendExpenseEmail(from: string, to: string) {
 Please find attached the Final Expense table for <strong>${esc(range)}</strong>.<br>
 Total: <strong style="color:#cc0000;">${esc(inr(totals.amount))}</strong> for ${esc(totals.km)} km across ${employees} employees.</td></tr>`;
   const res = await sendMail({
-    to: expenseRecipients,
+    to: recipientOverride ?? expenseRecipients,
     subject: `Final Expense — ${range}`,
     html: shell("Final Expense", range, body),
     attachments: [{ filename, content: await workbookBuffer(workbook), contentType: XLSX }],
@@ -135,7 +135,7 @@ Total: <strong style="color:#cc0000;">${esc(inr(totals.amount))}</strong> for ${
   return describeMail(res);
 }
 
-export async function sendWeeklyReportEmail(from: string, to: string) {
+export async function sendWeeklyReportEmail(from: string, to: string, recipientOverride?: string[]) {
   const { weeklyRecipients } = await getSettings();
   const { workbook, filename, evaluation } = await buildWeeklyWorkbook(from, to);
   const s = evaluation.summary;
@@ -151,7 +151,7 @@ ${stat("Expense", inr(s.totalExpense), "#cc0000")}
 ${top ? `Top performer: <strong>${esc(top.employeeName)}</strong> (score ${top.performanceScore}).<br>` : ""}
 The attached workbook has the summary, KM by day, daily import, leaderboard, approved employee summary and visit details.</td></tr>`;
   const res = await sendMail({
-    to: weeklyRecipients,
+    to: recipientOverride ?? weeklyRecipients,
     subject: `Trackolap Weekly Report — ${range}`,
     html: shell("Weekly report", range, body),
     attachments: [{ filename, content: await workbookBuffer(workbook), contentType: XLSX }],
