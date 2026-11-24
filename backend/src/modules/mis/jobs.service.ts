@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
 import { env, trackolapConfigured } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
@@ -10,7 +10,7 @@ import { sendDailyMisEmail, sendExpenseEmail, sendJobAlert, sendTestEmail, sendW
 import { syncExpense } from "./expense.service.js";
 import { addDays, currentHour, currentMinute, isValidDay, today, weekday } from "./mis.dates.js";
 import { MisError } from "./mis.errors.js";
-import { misExpense, misJobRuns, misSettings } from "./mis.schema.js";
+import { misExpense, misJobClaims, misJobRuns, misSettings } from "./mis.schema.js";
 import { getSettings } from "./settings.service.js";
 import { sendPerformanceEmail } from "../sales/performance-email.js";
 
@@ -24,30 +24,29 @@ import { sendPerformanceEmail } from "../sales/performance-email.js";
  */
 
 const STALE_RUNNING_MS = 30 * 60 * 1000;
+const SUCCESS_HISTORY_MS = 24 * 60 * 60 * 1000;
+const ERROR_HISTORY_MS = 72 * 60 * 60 * 1000;
+const CLAIM_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_BACKFILL_DAYS = 92;
 
 type StepResult = { name: string; ok: boolean; message: string };
 type Step = { name: string; run: () => Promise<string> };
 
 async function claim(job: string, slot: string): Promise<string | null> {
-  // A "running" row older than 30 min is a crashed run: free its slot
-  await db
-    .delete(misJobRuns)
-    .where(
-      and(
-        eq(misJobRuns.job, job),
-        eq(misJobRuns.slot, slot),
-        eq(misJobRuns.status, "running"),
-        lt(misJobRuns.startedAt, new Date(Date.now() - STALE_RUNNING_MS)),
-      ),
-    );
+  return db.transaction(async (tx) => {
+    // A crashed run may retry after 30 minutes; completed claims stay independent of logs.
+    const stale = await tx.delete(misJobRuns).where(and(
+      eq(misJobRuns.job, job), eq(misJobRuns.slot, slot), eq(misJobRuns.status, "running"),
+      lt(misJobRuns.startedAt, new Date(Date.now() - STALE_RUNNING_MS)),
+    )).returning({ id: misJobRuns.id });
+    if (stale.length) await tx.delete(misJobClaims).where(and(eq(misJobClaims.job, job), eq(misJobClaims.slot, slot)));
 
-  const [row] = await db
-    .insert(misJobRuns)
-    .values({ job, slot, status: "running" })
-    .onConflictDoNothing()
-    .returning({ id: misJobRuns.id });
-  return row?.id ?? null;
+    const [marker] = await tx.insert(misJobClaims).values({ job, slot }).onConflictDoNothing().returning({ job: misJobClaims.job });
+    if (!marker) return null;
+    const [row] = await tx.insert(misJobRuns).values({ job, slot, status: "running" })
+      .onConflictDoNothing().returning({ id: misJobRuns.id });
+    return row?.id ?? null;
+  });
 }
 
 /**
@@ -189,7 +188,7 @@ export async function runTestEmail(to: string) {
 }
 
 const REPORT_TEST_KEY = "scheduledReportEmailTest";
-type ScheduledReportTest = { id: string; to: string; runAt: string };
+type ScheduledReportTest = { id: string; to: string; runAt: string; status?: string; finishedAt?: string };
 
 export async function getScheduledReportTest() {
   const [row] = await db.select({ value: misSettings.value }).from(misSettings).where(eq(misSettings.key, REPORT_TEST_KEY));
@@ -197,7 +196,7 @@ export async function getScheduledReportTest() {
   const schedule = row.value as ScheduledReportTest;
   const [run] = await db.select({ status: misJobRuns.status, detail: misJobRuns.detail, startedAt: misJobRuns.startedAt, finishedAt: misJobRuns.finishedAt })
     .from(misJobRuns).where(and(eq(misJobRuns.job, "report-email-test"), eq(misJobRuns.slot, schedule.id)));
-  return { ...schedule, status: run?.status ?? "scheduled", startedAt: run?.startedAt ?? null, finishedAt: run?.finishedAt ?? null, steps: run?.detail?.steps ?? [] };
+  return { ...schedule, status: run?.status ?? schedule.status ?? "scheduled", startedAt: run?.startedAt ?? null, finishedAt: run?.finishedAt ?? schedule.finishedAt ?? null, steps: run?.detail?.steps ?? [] };
 }
 
 export async function scheduleReportTest(to: string, runAt: string, userId: string) {
@@ -229,13 +228,18 @@ async function runDueReportTest() {
     if (!message.startsWith("sent to ")) throw new Error(message);
     return message;
   };
-  return runJob("report-email-test", schedule.id, [
+  const result = await runJob("report-email-test", schedule.id, [
     { name: "daily MIS email", run: async () => required(await sendDailyMisEmail(day, recipient)) },
     { name: "final expense email", run: async () => required(await sendExpenseEmail(from, to, recipient)) },
     { name: "weekly report email", run: async () => required(await sendWeeklyReportEmail(from, to, recipient)) },
     { name: "daily performance email", run: async () => required(await sendPerformanceEmail(day, false, recipient)) },
     { name: "monthly performance email", run: async () => required(await sendPerformanceEmail(monthEnd, true, recipient)) },
   ]);
+  if (result.status !== "skipped") {
+    await db.update(misSettings).set({ value: { id: schedule.id, to: schedule.to, runAt: schedule.runAt, status: result.status, finishedAt: new Date().toISOString() }, updatedAt: new Date() })
+      .where(and(eq(misSettings.key, REPORT_TEST_KEY), sql`${misSettings.value}->>'id' = ${schedule.id}`));
+  }
+  return result;
 }
 
 let backfillRunning = false;
@@ -289,11 +293,60 @@ export function startBackfill(from: string, to: string) {
 }
 
 export async function listJobRuns(limit = 50) {
+  await pruneJobHistory();
   return db
     .select()
     .from(misJobRuns)
     .orderBy(desc(misJobRuns.startedAt))
     .limit(Math.min(Math.max(limit, 1), 200));
+}
+
+/** Remove completed history while preserving run-once claims for the scheduler. */
+export async function pruneJobHistory() {
+  const errorCutoff = new Date(Date.now() - ERROR_HISTORY_MS);
+  await db.update(misJobRuns).set({
+    status: "failed",
+    detail: { steps: [{ name: "job", ok: false, message: "Run stopped before completion" }] },
+    finishedAt: new Date(),
+  }).where(and(eq(misJobRuns.status, "running"), lt(misJobRuns.startedAt, errorCutoff)));
+  const schedule = await getScheduledReportTest();
+  if (schedule && ["ok", "failed"].includes(schedule.status) && schedule.finishedAt) {
+    await db.update(misSettings).set({
+      value: { id: schedule.id, to: schedule.to, runAt: schedule.runAt, status: schedule.status, finishedAt: new Date(schedule.finishedAt).toISOString() },
+    }).where(and(eq(misSettings.key, REPORT_TEST_KEY), sql`${misSettings.value}->>'id' = ${schedule.id}`));
+  }
+
+  const successCutoff = new Date(Date.now() - SUCCESS_HISTORY_MS);
+  await db.delete(misJobRuns).where(or(
+    and(eq(misJobRuns.status, "failed"), lt(misJobRuns.startedAt, errorCutoff)),
+    and(ne(misJobRuns.status, "failed"), ne(misJobRuns.status, "running"), lt(misJobRuns.startedAt, successCutoff)),
+  ));
+  await db.delete(misJobClaims).where(lt(misJobClaims.createdAt, new Date(Date.now() - CLAIM_RETENTION_MS)));
+
+  if (schedule?.finishedAt && ["ok", "failed"].includes(schedule.status)) {
+    const keepMs = schedule.status === "failed" ? ERROR_HISTORY_MS : SUCCESS_HISTORY_MS;
+    if (new Date(schedule.finishedAt).getTime() < Date.now() - keepMs) {
+      await db.delete(misSettings).where(and(eq(misSettings.key, REPORT_TEST_KEY), sql`${misSettings.value}->>'id' = ${schedule.id}`));
+    }
+  }
+}
+
+export async function deleteJobRun(id: string) {
+  const [deleted] = await db.delete(misJobRuns).where(and(eq(misJobRuns.id, id), ne(misJobRuns.status, "running")))
+    .returning({ job: misJobRuns.job, slot: misJobRuns.slot });
+  if (!deleted) throw new MisError("Job run not found or still running", 409);
+  if (deleted.job === "report-email-test") {
+    await db.delete(misSettings).where(and(eq(misSettings.key, REPORT_TEST_KEY), sql`${misSettings.value}->>'id' = ${deleted.slot}`));
+  }
+}
+
+export async function clearJobHistory() {
+  const schedule = await getScheduledReportTest();
+  const deleted = await db.delete(misJobRuns).where(ne(misJobRuns.status, "running")).returning({ id: misJobRuns.id });
+  if (schedule && ["ok", "failed"].includes(schedule.status)) {
+    await db.delete(misSettings).where(and(eq(misSettings.key, REPORT_TEST_KEY), sql`${misSettings.value}->>'id' = ${schedule.id}`));
+  }
+  return deleted.length;
 }
 
 /** Days in [from, to] that have no expense rows at all (for the CRM "missing days" hint) */
@@ -324,6 +377,7 @@ type TickResult = { at: string; hour: number; ran: { job: string; slot: string; 
  *   weekly  : Monday from weeklyHour, catch-up through Tuesday
  */
 async function tickOnce(): Promise<TickResult> {
+  await pruneJobHistory();
   const hour = currentHour();
   const minuteOfDay = hour * 60 + currentMinute();
   const ran: TickResult["ran"] = [];

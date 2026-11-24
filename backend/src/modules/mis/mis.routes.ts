@@ -18,6 +18,8 @@ import {
   reportTestScheduleController,
   scheduleReportTestController,
   cancelReportTestController,
+  clearJobHistoryController,
+  deleteJobRunController,
   statusController,
   syncController,
   unapproveController,
@@ -61,6 +63,8 @@ router.delete("/email/report-test", requirePermission("mis:settings"), cancelRep
 router.post("/sync", requirePermission("mis:sync"), syncController);
 router.post("/backfill", requirePermission("mis:sync"), backfillController);
 router.get("/jobs", jobRunsController);
+router.delete("/jobs", requirePermission("mis:settings"), clearJobHistoryController);
+router.delete("/jobs/:id", requirePermission("mis:settings"), deleteJobRunController);
 
 router.get("/settings", getSettingsController);
 router.put("/settings", requirePermission("mis:settings"), updateSettingsController);

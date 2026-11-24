@@ -4,6 +4,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -99,6 +100,13 @@ export const misJobRuns = pgTable(
     index("mis_job_runs_started_at_idx").on(t.startedAt),
   ],
 );
+
+/** Small dedupe markers survive job-history deletion, so scheduled work runs once. */
+export const misJobClaims = pgTable("mis_job_claims", {
+  job: varchar("job", { length: 50 }).notNull(),
+  slot: varchar("slot", { length: 60 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.job, t.slot] }), index("mis_job_claims_created_at_idx").on(t.createdAt)]);
 
 /** Admin-editable MIS settings (km rate, schedule hours, …), one row per key */
 export const misSettings = pgTable("mis_settings", {

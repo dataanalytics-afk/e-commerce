@@ -7,7 +7,7 @@ import { getWeeklyEvaluation } from "./weekly.service.js";
 import { getAttendance, updateAttendance } from "./attendance.service.js";
 import { getDailyReport } from "./daily-report.service.js";
 import { getExpenses, saveExpenseCell } from "./expense.service.js";
-import { cancelScheduledReportTest, getScheduledReportTest, listJobRuns, missingExpenseDays, runManualSync, runTestEmail, scheduleReportTest, startBackfill } from "./jobs.service.js";
+import { cancelScheduledReportTest, clearJobHistory, deleteJobRun, getScheduledReportTest, listJobRuns, missingExpenseDays, runManualSync, runTestEmail, scheduleReportTest, startBackfill } from "./jobs.service.js";
 import { addDays, today } from "./mis.dates.js";
 import { DEFAULT_SETTINGS, getSettings, repriceExpenses, updateSettings } from "./settings.service.js";
 import {
@@ -17,6 +17,7 @@ import {
   sendEmailSchema,
   testEmailSchema,
   scheduleReportTestSchema,
+  jobRunIdSchema,
   unapproveSchema,
   weeklyQuerySchema,
   dateQuerySchema,
@@ -167,6 +168,21 @@ export const scheduleReportTestController = handle(async (req, res) => {
 export const cancelReportTestController = handle(async (_req, res) => {
   await cancelScheduledReportTest();
   res.json({ success: true, message: "Scheduled report test cancelled" });
+});
+
+export const deleteJobRunController = handle(async (req, res) => {
+  const parsed = jobRunIdSchema.safeParse(req.params.id);
+  if (!parsed.success) {
+    res.status(400).json(validationFailed(parsed.error.issues));
+    return;
+  }
+  await deleteJobRun(parsed.data);
+  res.json({ success: true, message: "Job history entry deleted" });
+});
+
+export const clearJobHistoryController = handle(async (_req, res) => {
+  const deleted = await clearJobHistory();
+  res.json({ success: true, data: { deleted }, message: `${deleted} job history entries deleted` });
 });
 
 export const dailyReportController = handle(async (req, res) => {

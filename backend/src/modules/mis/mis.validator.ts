@@ -121,6 +121,7 @@ export const sendEmailSchema = z.discriminatedUnion("kind", [
 
 export const testEmailSchema = z.object({ to: z.email().max(200) });
 export const scheduleReportTestSchema = z.object({ to: z.email().max(200), runAt: z.iso.datetime({ offset: true }) });
+export const jobRunIdSchema = z.uuid();
 
 export function validationFailed(issues: { path: PropertyKey[]; message: string }[]) {
   return {
