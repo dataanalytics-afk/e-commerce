@@ -5,6 +5,7 @@ type ApiOptions = {
   body?: unknown;
   token?: string | null;
   skipAuth?: boolean;
+  headers?: Record<string, string>;
 };
 
 export type ApiFieldError = { field: string; message: string };
@@ -76,10 +77,11 @@ export async function api<T>(
   endpoint: string,
   options: ApiOptions = {},
 ): Promise<T> {
-  const { method = "GET", body, token, skipAuth = false } = options;
+  const { method = "GET", body, token, skipAuth = false, headers: extraHeaders = {} } = options;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    ...extraHeaders,
   };
 
   const authToken = skipAuth ? null : (token ?? getStoredAccessToken());

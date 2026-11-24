@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import GuestCheckout from "@/components/GuestCheckout";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { placeOrder } from "@/lib/orders";
@@ -87,6 +88,7 @@ export default function CheckoutPage() {
   const onSaveAddress = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!/^[1-9]\d{5}$/.test(pincode.trim())) { toastError("Enter a valid 6-digit Indian PIN code"); return; }
     setSavingAddr(true);
     try {
       const created = await createAddress({
@@ -150,6 +152,10 @@ export default function CheckoutPage() {
       setError("Please select or add a delivery address");
       return;
     }
+    if (!/^[1-9]\d{5}$/.test(selected.pincode || "")) {
+      setError("Add a delivery address with a valid 6-digit PIN code.");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -191,6 +197,8 @@ export default function CheckoutPage() {
       </div>
     );
   }
+
+  if (!user && items.length > 0) return <GuestCheckout />;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--background,#f8f7f4)]">
@@ -382,6 +390,9 @@ export default function CheckoutPage() {
                               value={pincode}
                               onChange={(e) => setPincode(e.target.value)}
                               placeholder="PIN"
+                              required
+                              inputMode="numeric"
+                              maxLength={6}
                               className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
                             />
                           </div>
@@ -490,12 +501,13 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Delivery</span>
-                    <span className="text-green-600 font-medium">Free</span>
+                    <span className="font-medium">To be confirmed</span>
                   </div>
                   <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
-                    <span>Total</span>
+                    <span>Items subtotal</span>
                     <span>₹{toRupees(totalPaise).toLocaleString()}</span>
                   </div>
+                  <p className="text-xs text-gray-500">Shipping and payment details will be confirmed separately. This order is not paid yet.</p>
                 </div>
                 <input
                   value={notes}

@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import {
   createOrderSchema,
+  createGuestOrderSchema,
   updateOrderStatusSchema,
 } from "./orders.validator.js";
 import {
@@ -10,7 +11,9 @@ import {
   getAllOrders,
   getMyOrders,
   getOrderById,
+  getGuestOrder,
 } from "./orders.service.js";
+import { randomBytes } from "node:crypto";
 
 function validationFailed(
   issues: { path: PropertyKey[]; message: string }[],
@@ -47,6 +50,27 @@ export const createOrderController: RequestHandler = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+export const createGuestOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    const parsed = createGuestOrderSchema.safeParse(req.body);
+    if (!parsed.success) { res.status(400).json(validationFailed(parsed.error.issues)); return; }
+    const token = randomBytes(32).toString("base64url");
+    const { email, ...input } = parsed.data;
+    const order = await createOrder(null, input, { email, token });
+    res.status(201).json({ success: true, message: "Guest order placed", data: { order, accessToken: token } });
+  } catch (error) { next(error); }
+};
+
+export const getGuestOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const token = req.header("x-guest-order-token") ?? "";
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) { res.status(404).json({ success: false, message: "Order not found" }); return; }
+    const order = await getGuestOrder(id, token);
+    res.status(200).json({ success: true, data: order });
+  } catch (error) { next(error); }
 };
 
 export const getMyOrdersController: RequestHandler = async (req, res, next) => {

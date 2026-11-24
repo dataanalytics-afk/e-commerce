@@ -4,6 +4,9 @@ import { productVariants } from "../products/product-variants.schema.js";
 import { products } from "../products/products.schema.js";
 import { findAllOrders, findOrderById, findOrdersByUserId } from "./orders.repository.js";
 import { orderItems, orders, type Order } from "./orders.schema.js";
+import { guestOrderAccess } from "./guest-order-access.schema.js";
+import { createHash } from "node:crypto";
+import { isStockReserved } from "./orders.stock.js";
 import type { CreateOrderInput, UpdateOrderStatusInput } from "./orders.validator.js";
 
 export class OrderError extends Error {
@@ -19,11 +22,11 @@ export class OrderError extends Error {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
- * Place an order. Everything happens in ONE transaction and stock is taken
- * with a conditional update (`stock >= qty`), so two customers can never both
- * buy the last unit, and a failure leaves stock untouched.
+ * Place an order in one transaction. Account orders reserve stock immediately.
+ * Guest requests check availability but reserve stock only when staff moves
+ * them into processing, so anonymous requests cannot hold inventory.
  */
-export async function createOrder(userId: string, input: CreateOrderInput) {
+export async function createOrder(userId: string | null, input: CreateOrderInput, guest?: { email: string; token: string }) {
   // the same variant twice in one cart counts as one line
   const qtyByVariant = new Map<string, number>();
   for (const i of input.items) qtyByVariant.set(i.variantId, (qtyByVariant.get(i.variantId) ?? 0) + i.quantity);
@@ -43,16 +46,15 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       if (!row) throw new OrderError("An item in your cart no longer exists. Please refresh your cart.", 400);
       if (!row.product.isActive) throw new OrderError(`"${row.product.name}" is no longer available`, 400);
 
-      const [taken] = await tx
-        .update(productVariants)
-        .set({ stock: sql`${productVariants.stock} - ${quantity}`, updatedAt: new Date() })
-        .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, quantity)))
-        .returning({ id: productVariants.id });
-      if (!taken) {
-        throw new OrderError(
-          `Only ${row.variant.stock} left of "${row.product.name} (${row.variant.name})". Please lower the quantity.`,
-          409,
-        );
+      if (guest) {
+        if (row.variant.stock < quantity) throw new OrderError(`Only ${row.variant.stock} left of "${row.product.name} (${row.variant.name})". Please lower the quantity.`, 409);
+      } else {
+        const [taken] = await tx
+          .update(productVariants)
+          .set({ stock: sql`${productVariants.stock} - ${quantity}`, updatedAt: new Date() })
+          .where(and(eq(productVariants.id, variantId), gte(productVariants.stock, quantity)))
+          .returning({ id: productVariants.id });
+        if (!taken) throw new OrderError(`Only ${row.variant.stock} left of "${row.product.name} (${row.variant.name})". Please lower the quantity.`, 409);
       }
 
       lines.push({
@@ -83,8 +85,18 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       .values(lines.map((l) => ({ ...l, orderId: order.id })))
       .returning();
 
+    if (guest) await tx.insert(guestOrderAccess).values({ orderId: order.id, email: guest.email, tokenHash: createHash("sha256").update(guest.token).digest("hex") });
+
     return { ...order, items };
   });
+}
+
+export async function getGuestOrder(id: string, token: string) {
+  const hash = createHash("sha256").update(token).digest("hex");
+  const [access] = await db.select({ orderId: guestOrderAccess.orderId }).from(guestOrderAccess)
+    .where(and(eq(guestOrderAccess.orderId, id), eq(guestOrderAccess.tokenHash, hash))).limit(1);
+  if (!access) throw new OrderError("Order not found", 404);
+  return getOrderById(id, undefined, true);
 }
 
 export async function getMyOrders(userId: string) {
@@ -130,8 +142,10 @@ async function setStatus(id: string, next: Order["status"]) {
     if (!cur) throw new OrderError("Order not found", 404);
     if (cur.status === next) return cur;
 
-    if (next === "cancelled") await moveStock(tx, id, "restore");
-    else if (cur.status === "cancelled") await moveStock(tx, id, "take");
+    const wasReserved = isStockReserved(cur);
+    const willReserve = isStockReserved({ userId: cur.userId, status: next });
+    if (wasReserved && !willReserve) await moveStock(tx, id, "restore");
+    else if (!wasReserved && willReserve) await moveStock(tx, id, "take");
 
     const [row] = await tx.update(orders).set({ status: next, updatedAt: new Date() }).where(eq(orders.id, id)).returning();
     return row;

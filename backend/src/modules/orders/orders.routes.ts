@@ -2,6 +2,8 @@ import { Router } from "express";
 import {
   cancelMyOrderController,
   createOrderController,
+  createGuestOrderController,
+  getGuestOrderController,
   getAllOrdersController,
   getMyOrdersController,
   getOrderByIdController,
@@ -11,8 +13,12 @@ import {
   authenticate,
   requirePermission,
 } from "../../middlewares/auth.middleware.js";
+import { rateLimit } from "../../middlewares/ratelimit.middleware.js";
 
 const router = Router();
+
+router.post("/guest", rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: req => `guest-order:${req.ip ?? "unknown"}` }), createGuestOrderController);
+router.get("/guest/:id", getGuestOrderController);
 
 // Customer: place order + list own orders
 router.post("/", authenticate, createOrderController);

@@ -31,6 +31,15 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [brand, setBrand] = useState("");
+  const [grade, setGrade] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [size, setSize] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sort, setSort] = useState("name");
+  const [page, setPage] = useState(1);
+  const [loadError, setLoadError] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<
     Record<string, string>
   >({});
@@ -66,7 +75,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           setSelectedVariant(defaults);
         }
       } catch {
-        if (!cancelled) setProducts([]);
+        if (!cancelled) { setProducts([]); setLoadError(true); }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -99,17 +108,37 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     if (activeSub) {
       list = list.filter((p) => p.subcategoryId === activeSub);
     }
+    if (brand) list = list.filter((p) => p.brand?.toLowerCase() === brand.toLowerCase());
+    if (grade) list = list.filter((p) => p.grade?.toLowerCase() === grade.toLowerCase());
+    if (capacity) list = list.filter((p) => p.capacity?.toLowerCase() === capacity.toLowerCase() || p.variants?.some((v) => v.name.toLowerCase().includes(capacity.toLowerCase())));
+    if (size) list = list.filter((p) => p.size?.toLowerCase() === size.toLowerCase());
+    const min = Number(minPrice) * 100;
+    const max = Number(maxPrice) * 100;
+    if (minPrice || maxPrice) list = list.filter((p) => p.variants?.some((v) => (!minPrice || v.price >= min) && (!maxPrice || v.price <= max)));
     const q = search.trim().toLowerCase();
     if (q) {
       list = list.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.description?.toLowerCase().includes(q) ||
+          p.brand?.toLowerCase().includes(q) ||
+          p.grade?.toLowerCase().includes(q) ||
           p.variants?.some((v) => v.name.toLowerCase().includes(q)),
       );
     }
-    return list;
-  }, [products, selectedSlug, slugToId, search, activeSub]);
+    const price = (p: Product) => Math.min(...(p.variants?.map((v) => v.price) ?? [Infinity]));
+    return [...list].sort((a, b) => sort === "price-low" ? price(a) - price(b) : sort === "price-high" ? price(b) - price(a) : sort === "newest" ? (b.createdAt || "").localeCompare(a.createdAt || "") : a.name.localeCompare(b.name));
+  }, [products, selectedSlug, slugToId, search, activeSub, brand, grade, capacity, size, minPrice, maxPrice, sort]);
+
+  const options = useMemo(() => {
+    const unique = (values: (string | null | undefined)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))].sort();
+    return { brands: unique(products.map((p) => p.brand)), grades: unique(products.map((p) => p.grade)), capacities: unique(products.map((p) => p.capacity)), sizes: unique(products.map((p) => p.size)) };
+  }, [products]);
+  const suggestions = useMemo(() => search.trim().length < 2 ? [] : products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())).slice(0, 8), [products, search]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 12));
+  const activePage = Math.min(page, pageCount);
+  const visible = filtered.slice((activePage - 1) * 12, activePage * 12);
+  const changeFilter = (setter: (value: string) => void) => (value: string) => { setter(value); setPage(1); };
 
   const handleAdd = (p: Product) => {
     const variantId = selectedVariant[p.id];
@@ -152,7 +181,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           <p className="text-base md:text-lg text-gray-500 max-w-xl mx-auto">
             {selectedSlug
               ? `Showing ${selectedSlug} — choose a variant and add to cart`
-              : "Industrial & automotive lubricants, tyres and batteries engineered for performance"}
+              : "Products currently available in the live shop"}
           </p>
         </div>
 
@@ -175,10 +204,21 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => changeFilter(setSearch)(e.target.value)}
+            list="product-search-suggestions"
+            aria-label="Search products"
             placeholder="Search by name or variant…"
             className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm shadow-sm outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400"
           />
+          <datalist id="product-search-suggestions">{suggestions.map((p) => <option key={p.id} value={p.name} />)}</datalist>
+        </div>
+
+        <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([ ["Brand", brand, options.brands, setBrand], ["Grade", grade, options.grades, setGrade], ["Capacity", capacity, options.capacities, setCapacity], ["Size", size, options.sizes, setSize] ] as const).map(([label, value, values, setter]) => <label key={label} className="text-sm font-medium">{label}<select value={value} onChange={(e) => changeFilter(setter)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="">All {label.toLowerCase()}s</option>{values.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>)}
+          <label className="text-sm font-medium">Min price (₹)<input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(e) => changeFilter(setMinPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
+          <label className="text-sm font-medium">Max price (₹)<input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(e) => changeFilter(setMaxPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
+          <label className="text-sm font-medium">Sort by<select value={sort} onChange={(e) => changeFilter(setSort)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="name">Name</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+          <div className="flex items-end"><button type="button" onClick={() => { setSearch(""); setBrand(""); setGrade(""); setCapacity(""); setSize(""); setMinPrice(""); setMaxPrice(""); setSort("name"); setPage(1); }} className="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-semibold">Clear filters</button></div>
         </div>
 
         {visibleSubs.length > 0 && (
@@ -203,7 +243,9 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           </div>
         )}
 
-        {loading ? (
+        {loadError ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-center text-sm text-red-800">The live catalogue could not be loaded. Please try again later or contact Oltimo.</p>
+        ) : loading ? (
           <ProductGridSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center text-gray-400 py-12">
@@ -211,7 +253,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filtered.map((product) => {
+            {visible.map((product) => {
               const variant = product.variants?.find(
                 (v) => v.id === selectedVariant[product.id],
               );
@@ -356,6 +398,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
             })}
           </div>
         )}
+        {!loading && !loadError && filtered.length > 0 && <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm"><button type="button" disabled={activePage <= 1} onClick={() => setPage(activePage - 1)} className="min-h-11 rounded-xl border border-gray-200 px-4 disabled:opacity-50">Previous</button><span>Page {activePage} of {pageCount} · {filtered.length} products</span><button type="button" disabled={activePage >= pageCount} onClick={() => setPage(activePage + 1)} className="min-h-11 rounded-xl border border-gray-200 px-4 disabled:opacity-50">Next</button></div>}
       </div>
     </section>
   );

@@ -20,7 +20,7 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
-  userId: string;
+  userId: string | null;
   status: OrderStatus;
   total: number;
   shippingName: string;
@@ -45,6 +45,19 @@ export async function placeOrder(body: CreateOrderBody): Promise<Order> {
     method: "POST",
     body,
   });
+  return res.data;
+}
+
+export async function placeGuestOrder(body: CreateOrderBody & { email: string }): Promise<Order> {
+  const res = await api<{ success: boolean; data: { order: Order; accessToken: string } }>("/orders/guest", { method: "POST", body, skipAuth: true });
+  localStorage.setItem(`oltimo_guest_order_${res.data.order.id}`, res.data.accessToken);
+  return res.data.order;
+}
+
+export async function fetchGuestOrder(id: string): Promise<Order> {
+  const token = localStorage.getItem(`oltimo_guest_order_${id}`);
+  if (!token) throw new Error("This browser does not have access to that guest order.");
+  const res = await api<{ success: boolean; data: Order }>(`/orders/guest/${encodeURIComponent(id)}`, { skipAuth: true, headers: { "x-guest-order-token": token } });
   return res.data;
 }
 

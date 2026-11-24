@@ -15,6 +15,10 @@ export const createOrderSchema = z.object({
     .min(1, "At least one item is required"),
 });
 
+export const createGuestOrderSchema = createOrderSchema.extend({
+  email: z.email().max(200),
+});
+
 export const updateOrderStatusSchema = z.object({
   status: z.enum([
     "pending",
