@@ -144,7 +144,7 @@ export const testEmailController = handle(async (req, res) => {
   const sent = result.status === "ok";
   res.status(sent ? 200 : 502).json({
     success: sent,
-    message: sent ? "Test email accepted by SMTP server" : result.steps[0]?.message ?? "Test email failed",
+    message: sent ? "Test email accepted by email provider" : result.steps[0]?.message ?? "Test email failed",
     data: result,
   });
 });

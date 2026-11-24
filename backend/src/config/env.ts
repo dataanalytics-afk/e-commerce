@@ -53,6 +53,8 @@ const envSchema = z.object({
   SMTP_PASS: z.string().default(""),
   /** e.g. "Oltimo MIS <mis@oltimo.co.in>" — defaults to SMTP_USER */
   MAIL_FROM: z.string().default(""),
+  /** Brevo transactional email API key. Takes priority over SMTP when set. */
+  BREVO_API_KEY: z.string().default(""),
 
   // ── Google Sheets (read-only sources: Mittal Sales, Industrial Ajay) ──
   /** Service account email, e.g. crm-reader@project.iam.gserviceaccount.com */
@@ -72,6 +74,9 @@ export const corsOrigins = env.CORS_ORIGIN.split(",")
 
 export const trackolapConfigured = Boolean(env.TRACKOLAP_API_KEY && env.TRACKOLAP_CID);
 
-export const mailConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+export const mailConfigured = Boolean(
+  (env.BREVO_API_KEY && (env.MAIL_FROM || env.SMTP_USER)) ||
+  (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS),
+);
 
 export const googleSheetsConfigured = Boolean(env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY);
