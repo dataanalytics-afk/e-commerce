@@ -1,0 +1,29 @@
+.hero{position:relative;overflow:hidden;color:#f8fafc;background:radial-gradient(ellipse 60% 75% at 87% 40%,#20334d 0%,#111f32 58%,#091421 100%)}
+.hero::before{content:"";position:absolute;inset:0;opacity:.24;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,transparent 12%,black 100%);pointer-events:none}
+.inner{position:relative;max-width:1360px;margin:auto;padding:66px 32px 76px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:4.5vw;align-items:center}
+.copy{position:relative;z-index:2}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:#fbbf24;font-size:11px;letter-spacing:.2em;font-weight:800}
+.dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;box-shadow:0 0 0 5px #fbbf2420}
+.title{margin:22px 0 18px;max-width:11ch;font-size:clamp(3.5rem,6.2vw,6.7rem);line-height:.98;letter-spacing:-.065em;font-weight:850;text-wrap:balance}
+.description{max-width:48ch;color:#cbd5e1;font-size:clamp(1rem,1.3vw,1.13rem);line-height:1.7}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:29px}
+.primary,.secondary{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:18px;padding:0 22px;border-radius:6px;font-size:14px;font-weight:750;text-decoration:none;transition:transform .2s,background .2s,color .2s}
+.primary{background:#fbbf24;color:#101827}.primary:hover{background:#fde68a;transform:translateY(-2px)}
+.secondary{border:1px solid #94a3b8;color:#f8fafc}.secondary:hover{background:#ffffff12;transform:translateY(-2px)}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-top:44px}
+.tab{min-height:44px;padding:0 13px;border:1px solid #ffffff35;border-radius:5px;background:#ffffff08;color:#dbe3ee;font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.tab:hover{border-color:#fbbf24}.tab.selected{background:#fbbf24;color:#101827;border-color:#fbbf24}
+.visual{position:relative;border:1px solid #ffffff26;border-radius:18px;padding:19px;background:linear-gradient(145deg,#ffffff13,#ffffff04);box-shadow:0 35px 80px #0005;min-width:0}
+.visualHeading,.visualFooter{display:flex;justify-content:space-between;gap:12px;color:#c5d0de;font-size:10px;letter-spacing:.17em;font-weight:750}
+.visualHeading{padding:0 3px 16px}.visualFooter{padding:17px 3px 0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.card{position:relative;min-width:0;min-height:385px;display:flex;flex-direction:column;padding:15px;border:1px solid #ffffff25;border-radius:10px;background:linear-gradient(160deg,#31445b,#152439 65%,#101d2e);color:#fff;text-decoration:none;overflow:hidden;transition:transform .2s,opacity .2s,border-color .2s}
+.card:nth-child(2){background:linear-gradient(160deg,#3b3f48,#1d2837 65%,#131d2a)}.card:nth-child(3){background:linear-gradient(160deg,#3c4855,#19283a 65%,#101d2e)}
+.card:hover{transform:translateY(-4px);border-color:#fbbf24}.card.dimmed{opacity:.48}.card.dimmed:hover{opacity:1}
+.cardNumber{color:#fbbf24;font-size:11px;font-weight:800;letter-spacing:.14em}
+.imageWrap{position:relative;flex:1;min-height:215px;margin:8px -10px 4px}.image{object-fit:contain;filter:drop-shadow(0 12px 14px #0009)}
+.cardName{font-size:clamp(14px,1.5vw,20px);font-weight:850;letter-spacing:-.03em}.cardNote{margin-top:3px;color:#cbd5e1;font-size:10px;line-height:1.3}
+@media(max-width:1050px){.inner{gap:22px}.card{min-height:330px;padding:11px}.imageWrap{min-height:180px}}
+@media(max-width:800px){.inner{grid-template-columns:1fr;padding:54px 22px 58px;gap:36px}.title{max-width:14ch;font-size:clamp(3.25rem,10vw,5.4rem)}.tabs{margin-top:26px}.visual{max-width:680px;width:100%;margin:auto}.card{min-height:330px}.imageWrap{min-height:195px}}
+@media(max-width:480px){.inner{padding:42px 16px 48px;gap:28px}.title{font-size:clamp(3rem,12vw,4.5rem)}.description{font-size:15px}.actions{gap:9px}.primary,.secondary{font-size:13px;padding:0 15px}.tabs{gap:5px}.tab{font-size:11px;padding:0 9px}.visual{padding:10px;border-radius:12px}.visualHeading,.visualFooter{font-size:8px}.visualHeading{padding-bottom:9px}.visualFooter{padding-top:10px}.cards{gap:4px}.card{min-height:205px;padding:7px;border-radius:7px}.imageWrap{min-height:120px;margin:5px -7px 1px}.cardName{font-size:12px}.cardNote{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.primary,.secondary,.tab,.card{transition:none}.card:hover,.primary:hover,.secondary:hover{transform:none}}

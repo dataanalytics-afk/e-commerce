@@ -11,6 +11,8 @@ The new homepage uses content from Oltimo's existing website. Pages checked on 2
 
 The three source images were verified live and converted to local WebP files. The new copies are approximately 95–113 KB each.
 
+The revised hero now gives lubricants, batteries and tyres equal visual space. The battery and tyre cutouts are illustrative assets already in `frontend/public/showcase/`; they are labelled as such in the page and are not presented as confirmed Oltimo SKUs.
+
 ## Content still needed
 
 - Approved battery and tyre catalogue details and images. The old site's visible product categories only identify lubricants and related fluids.

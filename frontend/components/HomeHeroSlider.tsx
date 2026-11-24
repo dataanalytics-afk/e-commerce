@@ -3,35 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import styles from "./HomeHeroSlider.module.css";
+
+const categories = [
+  { name: "Lubricants", image: "/oltimo/automotive.webp", alt: "Oltimo UTTO Plus tractor transmission oil", href: "/shop", note: "Oltimo product photo" },
+  { name: "Batteries", image: "/showcase/battery.webp", alt: "Illustrative automotive battery", href: "#categories", note: "Illustrative image" },
+  { name: "Tyres", image: "/showcase/tyre.webp", alt: "Illustrative vehicle tyre", href: "#categories", note: "Illustrative image" },
+] as const;
 
 const slides = [
-  {
-    eyebrow: "Oltimo Lubes & Chemicals",
-    title: "Powering industries with premium lubricants",
-    body: "Automotive and industrial lubricants manufactured for protection, performance and longer equipment life.",
-    href: "/shop",
-    action: "Explore products",
-    image: "/oltimo/automotive.webp",
-    alt: "Oltimo UTTO Plus tractor transmission oil pack",
-  },
-  {
-    eyebrow: "Industrial lubricants",
-    title: "Lubrication for demanding equipment",
-    body: "Explore hydraulic oils, industrial gear oils and cutting fluids from Oltimo's product range.",
-    href: "/shop",
-    action: "Shop lubricants",
-    image: "/oltimo/industrial.webp",
-    alt: "Oltimo OLTI-CUT 39 industrial cutting fluid pack",
-  },
-  {
-    eyebrow: "Greases and specialties",
-    title: "Protection for more applications",
-    body: "The Oltimo range includes industrial greases and specialty lubricants for machinery.",
-    href: "/shop",
-    action: "Explore the range",
-    image: "/oltimo/greases.webp",
-    alt: "Oltimo AP-3 grease pail",
-  },
+  { eyebrow: "THE OLTIMO RANGE", title: "Oils. Batteries. Tyres.", body: "Explore the three product categories in one place. Find Oltimo lubricants in the current catalogue and enquire about batteries or tyres.", href: "#categories", action: "Explore the range" },
+  { eyebrow: "LUBRICANTS", title: "Lubrication for work and the road.", body: "Browse Oltimo automotive oils, industrial oils, greases and specialty lubricants.", href: "/shop", action: "Shop lubricants" },
+  { eyebrow: "BATTERIES", title: "Find the battery you need.", body: "Battery specifications and availability are being prepared. Tell our team what vehicle or application you have in mind.", href: "#dealer-enquiry", action: "Ask about batteries" },
+  { eyebrow: "TYRES", title: "Find the tyre you need.", body: "Tyre sizes and availability are being prepared. Share your vehicle or size requirements with our team.", href: "#dealer-enquiry", action: "Ask about tyres" },
 ] as const;
 
 export default function HomeHeroSlider() {
@@ -39,22 +23,34 @@ export default function HomeHeroSlider() {
   const slide = slides[active];
 
   return (
-    <section aria-label="Oltimo highlights" className="relative overflow-hidden bg-[#101a2b] text-white">
-      <div className="mx-auto grid min-h-[520px] max-w-7xl items-center gap-8 px-5 py-14 md:grid-cols-2 md:px-8 md:py-20">
-        <div className="relative z-10 max-w-xl">
-          <p className="text-sm font-bold uppercase tracking-[.2em] text-amber-300">{slide.eyebrow}</p>
-          <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{slide.title}</h1>
-          <p className="mt-6 max-w-lg text-base leading-7 text-slate-200 sm:text-lg">{slide.body}</p>
-          <Link className="mt-8 inline-flex min-h-11 items-center rounded-full bg-amber-400 px-6 font-semibold text-slate-950 transition-transform duration-200 hover:translate-y-[-2px]" href={slide.href}>{slide.action}</Link>
+    <section aria-label="Explore Oltimo products" className={styles.hero}>
+      <div className={styles.inner}>
+        <div className={styles.copy} aria-live="polite">
+          <span className={styles.eyebrow}><span className={styles.dot} />{slide.eyebrow}</span>
+          <h1 className={styles.title}>{slide.title}</h1>
+          <p className={styles.description}>{slide.body}</p>
+          <div className={styles.actions}>
+            <Link className={styles.primary} href={slide.href}>{slide.action}<span aria-hidden>↗</span></Link>
+            <Link className={styles.secondary} href="/contact">Talk to Oltimo</Link>
+          </div>
+          <div className={styles.tabs} role="group" aria-label="Choose a product highlight">
+            {slides.map((item, index) => <button type="button" key={item.eyebrow} onClick={() => setActive(index)} aria-pressed={active === index} className={`${styles.tab} ${active === index ? styles.selected : ""}`}>{index === 0 ? "All three" : categories[index - 1].name}</button>)}
+          </div>
         </div>
-        <div className="relative min-h-[260px] overflow-hidden rounded-3xl bg-white/10 sm:min-h-[360px]">
-          <Image src={slide.image} alt={slide.alt} fill priority={active === 0} sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+        <div className={styles.visual}>
+          <div className={styles.visualHeading}><span>THREE CATEGORIES</span><span>ONE PLACE</span></div>
+          <div className={styles.cards}>
+            {categories.map((category, index) => (
+              <Link key={category.name} href={category.href} className={`${styles.card} ${active > 0 && active !== index + 1 ? styles.dimmed : ""}`}>
+                <span className={styles.cardNumber}>0{index + 1}</span>
+                <div className={styles.imageWrap}><Image src={category.image} alt={category.alt} fill priority sizes="(max-width: 768px) 30vw, 16vw" className={styles.image} /></div>
+                <span className={styles.cardName}>{category.name}</span>
+                <span className={styles.cardNote}>{category.note}</span>
+              </Link>
+            ))}
+          </div>
+          <div className={styles.visualFooter}><span>PRODUCTS FOR EVERY JOURNEY</span><span aria-hidden>OLTIMO / 2026</span></div>
         </div>
-      </div>
-      <div className="mx-auto flex max-w-7xl gap-2 px-5 pb-7 md:px-8" role="group" aria-label="Choose a highlight">
-        {slides.map((item, index) => (
-          <button key={item.eyebrow} type="button" onClick={() => setActive(index)} aria-label={`Show slide ${index + 1}: ${item.eyebrow}`} aria-pressed={active === index} className={`min-h-11 min-w-11 rounded-full border px-3 text-sm font-semibold transition-colors duration-200 ${active === index ? "border-amber-400 bg-amber-400 text-slate-950" : "border-white/40 text-white hover:bg-white/10"}`}>{String(index + 1).padStart(2, "0")}</button>
-        ))}
       </div>
     </section>
   );
