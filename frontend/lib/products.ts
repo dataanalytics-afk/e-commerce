@@ -47,6 +47,13 @@ export type Product = {
   categoryId: string;
   subcategoryId?: string | null;
   description: string;
+  sku?: string | null;
+  brand?: string | null;
+  grade?: string | null;
+  capacity?: string | null;
+  size?: string | null;
+  specs?: Record<string, string>;
+  sourceUrl?: string | null;
   descriptionBlocks?: DescriptionBlock[];
   isActive: boolean;
   createdAt?: string;
@@ -76,6 +83,13 @@ export type ProductFormInput = {
   categoryId: string;
   subcategoryId?: string | null;
   description: string;
+  sku?: string | null;
+  brand?: string | null;
+  grade?: string | null;
+  capacity?: string | null;
+  size?: string | null;
+  specs?: Record<string, string>;
+  sourceUrl?: string | null;
   descriptionBlocks?: DescriptionBlockPayload[];
   isActive: boolean;
   media?: MediaItem[];

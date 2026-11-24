@@ -1,4 +1,5 @@
-import { index, pgTable, uuid, varchar, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { index, uniqueIndex, pgTable, uuid, varchar, text, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { categories } from "../categories/categories.schema.js";
 import { subcategories } from "../subcategories/subcategories.schema.js";
 
@@ -14,10 +15,17 @@ export const products = pgTable("products", {
         onDelete: "set null",
     }),
     description: text("description").notNull(),
+    sku: varchar("sku", { length: 100 }),
+    brand: varchar("brand", { length: 100 }),
+    grade: varchar("grade", { length: 100 }),
+    capacity: varchar("capacity", { length: 100 }),
+    size: varchar("size", { length: 100 }),
+    specs: jsonb("specs").$type<Record<string, string>>().default({}).notNull(),
+    sourceUrl: text("source_url"),
     isActive: boolean("is_active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [index("products_subcategory_id_idx").on(t.subcategoryId)])
+}, (t) => [index("products_subcategory_id_idx").on(t.subcategoryId), uniqueIndex("products_sku_unique").on(t.sku).where(sql`${t.sku} IS NOT NULL`)])
 
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;

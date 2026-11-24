@@ -18,10 +18,11 @@ function CartIcon({ className = "w-5 h-5" }: { className?: string }) {
 
 const NAV = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop" },
+  { href: "/lubricants", label: "Lubricants" },
+  { href: "/batteries", label: "Batteries" },
+  { href: "/tyres", label: "Tyres" },
   { href: "/finder", label: "Finder" },
   { href: "/about", label: "About" },
-  { href: "/services", label: "Services" },
   { href: "/contact", label: "Contact" },
 ];
 

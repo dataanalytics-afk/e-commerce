@@ -34,6 +34,9 @@ export default function Footer() {
                   Products
                 </Link>
               </li>
+              <li><Link href="/lubricants" className="hover:text-amber-400 transition">Lubricants</Link></li>
+              <li><Link href="/batteries" className="hover:text-amber-400 transition">Batteries</Link></li>
+              <li><Link href="/tyres" className="hover:text-amber-400 transition">Tyres</Link></li>
               <li>
                 <Link href="/about" className="hover:text-amber-400 transition">
                   About Us

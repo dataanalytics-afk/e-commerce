@@ -26,6 +26,13 @@ export const createProductSchema = z.object({
   /** Optional; must belong to categoryId (checked in the service) */
   subcategoryId: z.string().uuid().nullable().optional(),
   description: z.string().min(10),
+  sku: z.string().trim().min(1).max(100).nullable().optional(),
+  brand: z.string().trim().max(100).nullable().optional(),
+  grade: z.string().trim().max(100).nullable().optional(),
+  capacity: z.string().trim().max(100).nullable().optional(),
+  size: z.string().trim().max(100).nullable().optional(),
+  specs: z.record(z.string(), z.string()).optional(),
+  sourceUrl: z.url().nullable().optional(),
   /** Structured rich description: headings, paragraphs, lists, etc. */
   descriptionBlocks: descriptionBlocksSchema.optional().default([]),
   isActive: z.boolean().optional().default(true),
@@ -47,6 +54,13 @@ export const updateProductSchema = z.object({
   /** null clears the subcategory */
   subcategoryId: z.string().uuid().nullable().optional(),
   description: z.string().min(10).optional(),
+  sku: z.string().trim().min(1).max(100).nullable().optional(),
+  brand: z.string().trim().max(100).nullable().optional(),
+  grade: z.string().trim().max(100).nullable().optional(),
+  capacity: z.string().trim().max(100).nullable().optional(),
+  size: z.string().trim().max(100).nullable().optional(),
+  specs: z.record(z.string(), z.string()).optional(),
+  sourceUrl: z.url().nullable().optional(),
   /** If provided, replaces all description blocks */
   descriptionBlocks: descriptionBlocksSchema.optional(),
   isActive: z.boolean().optional(),

@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "https://oltimo.co.in"),
   title: "Oltimo – Premium Oils, Tyres & Batteries",
   description:
     "High-performance industrial & automotive lubricants, tyres and batteries from Oltimo Lubes & Chemicals Pvt. Ltd., Gurgaon.",

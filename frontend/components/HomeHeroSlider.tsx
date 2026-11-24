@@ -6,16 +6,16 @@ import { useState } from "react";
 import styles from "./HomeHeroSlider.module.css";
 
 const categories = [
-  { name: "Lubricants", image: "/oltimo/automotive.webp", alt: "Oltimo UTTO Plus tractor transmission oil", href: "/shop", note: "Oltimo product photo" },
-  { name: "Batteries", image: "/showcase/battery.webp", alt: "Illustrative automotive battery", href: "#categories", note: "Illustrative image" },
-  { name: "Tyres", image: "/showcase/tyre.webp", alt: "Illustrative vehicle tyre", href: "#categories", note: "Illustrative image" },
+  { name: "Lubricants", image: "/oltimo/automotive.webp", alt: "Oltimo UTTO Plus tractor transmission oil", href: "/lubricants", note: "Oltimo product photo" },
+  { name: "Batteries", image: "/showcase/battery.webp", alt: "Illustrative automotive battery", href: "/batteries", note: "Illustrative image" },
+  { name: "Tyres", image: "/showcase/tyre.webp", alt: "Illustrative vehicle tyre", href: "/tyres", note: "Illustrative image" },
 ] as const;
 
 const slides = [
   { eyebrow: "THE OLTIMO RANGE", title: "Oils. Batteries. Tyres.", body: "Explore the three product categories in one place. Find Oltimo lubricants in the current catalogue and enquire about batteries or tyres.", href: "#categories", action: "Explore the range" },
-  { eyebrow: "LUBRICANTS", title: "Lubrication for work and the road.", body: "Browse Oltimo automotive oils, industrial oils, greases and specialty lubricants.", href: "/shop", action: "Shop lubricants" },
-  { eyebrow: "BATTERIES", title: "Find the battery you need.", body: "Battery specifications and availability are being prepared. Tell our team what vehicle or application you have in mind.", href: "#dealer-enquiry", action: "Ask about batteries" },
-  { eyebrow: "TYRES", title: "Find the tyre you need.", body: "Tyre sizes and availability are being prepared. Share your vehicle or size requirements with our team.", href: "#dealer-enquiry", action: "Ask about tyres" },
+  { eyebrow: "LUBRICANTS", title: "Lubrication for work and the road.", body: "Browse Oltimo automotive oils, industrial oils, greases and specialty lubricants.", href: "/lubricants", action: "Browse lubricants" },
+  { eyebrow: "BATTERIES", title: "Find the battery you need.", body: "Battery specifications and availability are being prepared. Tell our team what vehicle or application you have in mind.", href: "/batteries", action: "Explore batteries" },
+  { eyebrow: "TYRES", title: "Find the tyre you need.", body: "Tyre sizes and availability are being prepared. Share your vehicle or size requirements with our team.", href: "/tyres", action: "Explore tyres" },
 ] as const;
 
 export default function HomeHeroSlider() {

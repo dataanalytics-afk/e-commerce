@@ -16,7 +16,10 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed/index.ts",
-    "db:apply": "tsx src/db/apply-sql.ts"
+    "db:apply": "tsx src/db/apply-sql.ts",
+    "catalog:prepare": "tsx src/scripts/old-site-products.ts --prepare",
+    "catalog:images": "tsx src/scripts/old-site-products.ts --images",
+    "catalog:apply": "tsx src/scripts/old-site-products.ts --apply"
   },
   "directories": {
     "test": "tests"
@@ -37,6 +40,7 @@
     "multer": "^2.4.0",
     "nodemailer": "^10.6.0",
     "pg": "^8.23.1",
+    "sharp": "^0.35.5",
     "winston": "^3.19.0",
     "zod": "^4.6.5"
   },

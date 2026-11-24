@@ -24,6 +24,7 @@ import {
 } from "@/lib/products";
 import ProductAccordionList from "@/components/admin/ProductAccordionList";
 import ProductFormModal from "@/components/admin/ProductFormModal";
+import BulkCsvImport from "@/components/admin/BulkCsvImport";
 import {
   blockFromApi,
   blocksToApi,
@@ -263,6 +264,8 @@ export default function ProductsManager() {
           </button>
         </div>
       )}
+
+      <BulkCsvImport categories={categories} products={products} onImported={load} />
 
       <ProductAccordionList
         products={products}
