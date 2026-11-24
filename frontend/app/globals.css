@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --background: #f8f7f4;
   --foreground: #111827;
   --accent: #d97706;
@@ -8,6 +10,55 @@
   --card: #ffffff;
   --muted: #6b7280;
   --ring: #f59e0b;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1424;
+  --foreground: #f3f6fb;
+  --accent: #fbbf24;
+  --accent-soft: #29210f;
+  --card: #142238;
+  --muted: #b4c0d2;
+  --ring: #fbbf24;
+}
+
+.site-header,
+.mobile-menu {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
+  color: var(--foreground);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 .65rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent);
+  border-radius: 999px;
+  color: var(--foreground);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--accent-soft); }
+
+/* Existing neutral utility surfaces used by the storefront. */
+.dark .bg-white { background-color: var(--card); }
+.dark .bg-gray-50 { background-color: #101d31; }
+.dark .bg-gray-100 { background-color: #1a2b43; }
+.dark .text-gray-900, .dark .text-gray-800, .dark .text-gray-700 { color: var(--foreground); }
+.dark .text-gray-600, .dark .text-gray-500 { color: var(--muted); }
+.dark .border-gray-100, .dark .border-gray-200 { border-color: #34435a; }
+.dark .section-label { color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
 @theme inline {
@@ -48,7 +99,7 @@ body {
 
 .btn-primary {
   background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  color: white;
+  color: #111827;
   font-weight: 600;
   border-radius: 9999px;
   transition: filter 0.15s ease, transform 0.15s ease;

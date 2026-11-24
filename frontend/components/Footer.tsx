@@ -103,14 +103,7 @@ export default function Footer() {
 
         <div className="mt-12 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
           <p>© 2026 Oltimo Lubes & Chemicals Pvt. Ltd. All rights reserved.</p>
-          <div className="flex gap-6">
-            <a href="#" className="hover:text-gray-300 transition">
-              Privacy Policy
-            </a>
-            <a href="#" className="hover:text-gray-300 transition">
-              Terms of Service
-            </a>
-          </div>
+          <Link href="/contact" className="hover:text-gray-300 transition">Contact Oltimo</Link>
         </div>
       </div>
     </footer>

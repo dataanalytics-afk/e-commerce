@@ -30,7 +30,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--background)] text-gray-900">
+    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]">
       <Header />
       <main className="flex-1 pb-20 lg:pb-0">
         <ImmersiveShowcase onSelectCategory={handleSelectCategory} />

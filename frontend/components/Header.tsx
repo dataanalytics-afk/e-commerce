@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function CartIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -57,7 +58,7 @@ export default function Header() {
         </div>
       </div>
 
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-gray-200/80 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+      <header className="site-header sticky top-0 z-50 backdrop-blur-xl border-b shadow-[0_1px_0_rgba(0,0,0,0.04)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 md:h-[4.25rem]">
             <Link href="/" className="relative w-28 h-10 shrink-0">
@@ -84,6 +85,7 @@ export default function Header() {
             </nav>
 
             <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <Link
                 href="/checkout"
                 className="relative flex items-center gap-2 px-3 py-2 rounded-full text-gray-700 hover:bg-gray-100 transition"
@@ -132,6 +134,7 @@ export default function Header() {
             </div>
 
             <div className="lg:hidden flex items-center gap-1">
+              <ThemeToggle />
               <Link href="/checkout" className="relative p-2.5 text-gray-800" aria-label="Cart">
                 <CartIcon className="w-6 h-6" />
                 {count > 0 && (
@@ -159,7 +162,7 @@ export default function Header() {
         </div>
 
         {mobileOpen && (
-          <div className="lg:hidden border-t border-gray-100 bg-white px-4 py-5 space-y-1 shadow-lg">
+          <div className="mobile-menu lg:hidden border-t px-4 py-5 space-y-1 shadow-lg">
             {[
               ...NAV.map((n) => [n.href, n.label]),
               ["/checkout", `Cart${count > 0 ? ` (${count})` : ""}`],

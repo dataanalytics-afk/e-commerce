@@ -9,7 +9,7 @@ import MotionLayer from "@/components/MotionLayer";
 /** Header, footer, mobile cart bar and page motion — shared by every public page */
 export default function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--background)] text-gray-900">
+    <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <Header />
       <main className="flex-1 pb-20 lg:pb-0">{children}</main>
       <Footer />
