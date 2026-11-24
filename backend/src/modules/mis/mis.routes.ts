@@ -14,6 +14,7 @@ import {
   repriceController,
   saveExpenseController,
   sendEmailController,
+  testEmailController,
   statusController,
   syncController,
   unapproveController,
@@ -49,6 +50,7 @@ router.delete("/approvals", requirePermission("mis:approve"), unapproveControlle
 router.get("/reports/expense.xlsx", expenseXlsxController);
 router.get("/reports/weekly.xlsx", weeklyXlsxController);
 router.post("/reports/email", requirePermission("mis:sync"), sendEmailController);
+router.post("/email/test", requirePermission("mis:settings"), testEmailController);
 
 router.post("/sync", requirePermission("mis:sync"), syncController);
 router.post("/backfill", requirePermission("mis:sync"), backfillController);

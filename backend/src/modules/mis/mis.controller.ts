@@ -7,7 +7,7 @@ import { getWeeklyEvaluation } from "./weekly.service.js";
 import { getAttendance, updateAttendance } from "./attendance.service.js";
 import { getDailyReport } from "./daily-report.service.js";
 import { getExpenses, saveExpenseCell } from "./expense.service.js";
-import { listJobRuns, missingExpenseDays, runManualSync, startBackfill } from "./jobs.service.js";
+import { listJobRuns, missingExpenseDays, runManualSync, runTestEmail, startBackfill } from "./jobs.service.js";
 import { addDays, today } from "./mis.dates.js";
 import { DEFAULT_SETTINGS, getSettings, repriceExpenses, updateSettings } from "./settings.service.js";
 import {
@@ -15,6 +15,7 @@ import {
   attendanceUpdateSchema,
   backfillSchema,
   sendEmailSchema,
+  testEmailSchema,
   unapproveSchema,
   weeklyQuerySchema,
   dateQuerySchema,
@@ -131,6 +132,21 @@ export const sendEmailController = handle(async (req, res) => {
         : await sendWeeklyReportEmail(b.from, b.to);
   const sent = result.startsWith("sent");
   res.status(sent ? 200 : 409).json({ success: sent, message: sent ? `Email ${result}` : `Email ${result}`, data: { result } });
+});
+
+export const testEmailController = handle(async (req, res) => {
+  const parsed = testEmailSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(validationFailed(parsed.error.issues));
+    return;
+  }
+  const result = await runTestEmail(parsed.data.to);
+  const sent = result.status === "ok";
+  res.status(sent ? 200 : 502).json({
+    success: sent,
+    message: sent ? "Test email accepted by SMTP server" : result.steps[0]?.message ?? "Test email failed",
+    data: result,
+  });
 });
 
 export const dailyReportController = handle(async (req, res) => {

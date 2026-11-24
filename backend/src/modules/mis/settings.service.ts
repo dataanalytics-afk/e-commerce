@@ -21,10 +21,12 @@ export type MisSettings = {
   closeHour: number;
   /** IST hour yesterday is re-checked (and the daily MIS email goes out) */
   morningHour: number;
+  morningMinute: number;
   /** Day with no work: 0 = Sunday … 6 = Saturday */
   weeklyOffDay: number;
   /** IST hour on Monday when the weekly reports are emailed */
   weeklyHour: number;
+  weeklyMinute: number;
 
   /** Approve every employee automatically when the day is closed */
   autoApproveAtClose: boolean;
@@ -57,8 +59,10 @@ export const DEFAULT_SETTINGS: MisSettings = {
   hourlyTo: 20,
   closeHour: 21,
   morningHour: 8,
+  morningMinute: 0,
   weeklyOffDay: 0,
   weeklyHour: 9,
+  weeklyMinute: 0,
 
   autoApproveAtClose: true,
   sendDailyMisEmail: true,
@@ -129,6 +133,9 @@ function validate(next: MisSettings) {
   if (!(next.kmRate > 0 && next.kmRate <= 100)) throw new MisError("Km rate must be between 0 and 100", 400);
   for (const k of ["hourlyFrom", "hourlyTo", "closeHour", "morningHour", "weeklyHour"] as const) {
     if (!hour(next[k])) throw new MisError(`${k} must be a whole hour from 0 to 23`, 400);
+  }
+  for (const k of ["morningMinute", "weeklyMinute"] as const) {
+    if (!Number.isInteger(next[k]) || next[k] < 0 || next[k] > 59) throw new MisError(`${k} must be a minute from 0 to 59`, 400);
   }
   if (!(next.hourlyFrom <= next.hourlyTo && next.hourlyTo < next.closeHour)) {
     throw new MisError("Hours must satisfy: hourly start ≤ hourly end < day close", 400);

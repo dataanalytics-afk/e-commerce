@@ -64,6 +64,7 @@ export const expenseSaveSchema = z.discriminatedUnion("mode", [
 export const backfillSchema = z.object({ from: day, to: day });
 
 const hour = z.number().int().min(0).max(23);
+const minute = z.number().int().min(0).max(59);
 const recipients = z.array(z.string().trim().max(200)).max(20);
 export const settingsUpdateSchema = z
   .object({
@@ -72,8 +73,10 @@ export const settingsUpdateSchema = z
     hourlyTo: hour,
     closeHour: hour,
     morningHour: hour,
+    morningMinute: minute,
     weeklyOffDay: z.number().int().min(0).max(6),
     weeklyHour: hour,
+    weeklyMinute: minute,
     autoApproveAtClose: z.boolean(),
     sendDailyMisEmail: z.boolean(),
     sendWeeklyEmails: z.boolean(),
@@ -115,6 +118,8 @@ export const sendEmailSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("expense"), from: day, to: day }),
   z.object({ kind: z.literal("weekly"), from: day, to: day }),
 ]);
+
+export const testEmailSchema = z.object({ to: z.email().max(200) });
 
 export function validationFailed(issues: { path: PropertyKey[]; message: string }[]) {
   return {

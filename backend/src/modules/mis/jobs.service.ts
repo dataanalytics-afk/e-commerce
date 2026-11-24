@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { db } from "../../config/database.js";
 import { env, trackolapConfigured } from "../../config/env.js";
@@ -5,9 +6,9 @@ import { logger } from "../../config/logger.js";
 import { approveDay } from "./approval.service.js";
 import { syncAttendance } from "./attendance.service.js";
 import { getDailyReports, type DailyReport } from "./daily-report.service.js";
-import { sendDailyMisEmail, sendExpenseEmail, sendJobAlert, sendWeeklyReportEmail } from "./email.service.js";
+import { sendDailyMisEmail, sendExpenseEmail, sendJobAlert, sendTestEmail, sendWeeklyReportEmail } from "./email.service.js";
 import { syncExpense } from "./expense.service.js";
-import { addDays, currentHour, isValidDay, today, weekday } from "./mis.dates.js";
+import { addDays, currentHour, currentMinute, isValidDay, today, weekday } from "./mis.dates.js";
 import { MisError } from "./mis.errors.js";
 import { misExpense, misJobRuns } from "./mis.schema.js";
 import { getSettings } from "./settings.service.js";
@@ -75,7 +76,7 @@ export async function runJob(job: string, slot: string, steps: Step[]) {
     .where(eq(misJobRuns.id, id));
 
   logger.info(`[mis:${job}] ${slot} -> ${status}`);
-  if (status === "failed" && job !== "manual") {
+  if (status === "failed" && job !== "manual" && job !== "email-test") {
     await sendJobAlert(job, slot, results.filter((r) => !r.ok));
   }
   return { job, slot, status, steps: results };
@@ -171,6 +172,22 @@ export async function runManualSync(day: string, closed: boolean) {
   return runJob("manual", `${day}@${new Date().toISOString()}`, daySteps(day, closed, true));
 }
 
+/** One-off SMTP check; its result is visible alongside scheduled jobs. */
+export async function runTestEmail(to: string) {
+  const at = new Date();
+  const result = await runJob("email-test", `${at.toISOString()}-${randomUUID().slice(0, 8)}`, [
+    {
+      name: "email delivery",
+      run: async () => {
+        const mail = await sendTestEmail(to, at);
+        if (!mail.sent) throw new Error(mail.reason);
+        return `accepted for ${to} at ${at.toISOString()}`;
+      },
+    },
+  ]);
+  return { ...result, sentAt: at.toISOString() };
+}
+
 let backfillRunning = false;
 
 /**
@@ -258,6 +275,7 @@ type TickResult = { at: string; hour: number; ran: { job: string; slot: string; 
  */
 async function tickOnce(): Promise<TickResult> {
   const hour = currentHour();
+  const minuteOfDay = hour * 60 + currentMinute();
   const ran: TickResult["ran"] = [];
   const run = async (fn: () => Promise<{ job: string; slot: string; status: string }>) => {
     try {
@@ -271,10 +289,10 @@ async function tickOnce(): Promise<TickResult> {
   const s = await getSettings();
   const dow = weekday(today());
 
-  if (hour >= s.morningHour && hour < s.closeHour) await run(jobMorning);
+  if (minuteOfDay >= s.morningHour * 60 + s.morningMinute && hour < s.closeHour) await run(jobMorning);
   if (hour >= s.hourlyFrom && hour <= s.hourlyTo) await run(jobHourly);
   if (hour >= s.closeHour) await run(() => jobClose());
-  if ((dow === 1 && hour >= s.weeklyHour) || dow === 2) await run(jobWeekly);
+  if ((dow === 1 && minuteOfDay >= s.weeklyHour * 60 + s.weeklyMinute) || dow === 2) await run(jobWeekly);
 
   return { at: new Date().toISOString(), hour, ran };
 }

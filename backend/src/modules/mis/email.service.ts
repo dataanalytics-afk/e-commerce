@@ -1,4 +1,5 @@
 import { describeMail, sendMail } from "../../config/mailer.js";
+import { env } from "../../config/env.js";
 import { getDailyReport, type DailyReport } from "./daily-report.service.js";
 import { formatTime } from "./mis.dates.js";
 import { buildExpenseWorkbook, buildWeeklyWorkbook, dayTitle, workbookBuffer } from "./reports.service.js";
@@ -21,6 +22,20 @@ export const esc = (v: unknown) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+
+export async function sendTestEmail(to: string, at: Date) {
+  const timestamp = at.toLocaleString("en-IN", {
+    timeZone: env.MIS_TIMEZONE,
+    dateStyle: "medium",
+    timeStyle: "long",
+  });
+  return sendMail({
+    to: [to],
+    subject: `CRM email test — ${timestamp}`,
+    html: shell("Email test", timestamp, `<tr><td style="padding:24px 28px;font-size:14px;">Email sending is working. This test was requested at <strong>${esc(timestamp)}</strong>.</td></tr>`),
+    text: `Email sending is working. This test was requested at ${timestamp}.`,
+  });
+}
 const inr = (n: number) => `₹${(Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export const shell = (title: string, subtitle: string, body: string) => `<!doctype html>

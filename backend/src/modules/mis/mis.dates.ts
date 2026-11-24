@@ -46,6 +46,13 @@ export function currentHour(): number {
   return Number(hourFmt.format(new Date()));
 }
 
+export function currentMinute(): number {
+  return Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: env.MIS_TIMEZONE,
+    minute: "2-digit",
+  }).format(new Date()));
+}
+
 /** Offset of the MIS timezone from UTC, in minutes, at the given instant */
 function tzOffsetMinutes(at: Date): number {
   const parts = new Intl.DateTimeFormat("en-US", {
