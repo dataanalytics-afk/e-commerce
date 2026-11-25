@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, apiFetch } from "./api";
 
 export type OrderStatus =
   | "pending"
@@ -65,8 +65,8 @@ export async function placeGuestOrder(body: CreateOrderBody & { email: string })
   return res.data.order;
 }
 
-export async function quoteOrder(items: CreateOrderBody["items"], couponCode: string, guest = false) {
-  const res = await api<{ data: { subtotal: number; discount: number; total: number; couponCode: string | null } }>("/orders/quote", { method: "POST", body: { items, couponCode, guest }, skipAuth: true });
+export async function quoteOrder(items: CreateOrderBody["items"], couponCode?: string, guest = false) {
+  const res = await api<{ data: { subtotal: number; discount: number; total: number; couponCode: string | null } }>("/orders/quote", { method: "POST", body: { items, ...(couponCode ? { couponCode } : {}), guest }, skipAuth: true });
   return res.data;
 }
 
@@ -95,11 +95,11 @@ export async function issueInvoice(id: string, buyerStateCode: string, buyerStat
 }
 
 export async function downloadInvoice(id: string, guest = false) {
-  const token = guest ? localStorage.getItem(`oltimo_guest_order_${id}`) : localStorage.getItem("oltimo_token");
-  if (!token) throw new Error("Order access is missing. Please sign in again.");
-  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/orders/${guest ? "guest/" : ""}${encodeURIComponent(id)}/invoice`, {
-    headers: guest ? { "x-guest-order-token": token } : { Authorization: `Bearer ${token}` },
-  });
+  const token = guest ? localStorage.getItem(`oltimo_guest_order_${id}`) : null;
+  if (guest && !token) throw new Error("This browser does not have access to that guest order.");
+  const response = await apiFetch(`/orders/${guest ? "guest/" : ""}${encodeURIComponent(id)}/invoice`, guest
+    ? { skipAuth: true, headers: { "x-guest-order-token": token! } }
+    : {});
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || "Invoice is not available yet");

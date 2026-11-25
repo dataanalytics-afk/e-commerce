@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useCart } from "@/lib/cart";
-import { placeGuestOrder, checkDelivery, fetchCheckoutConfig } from "@/lib/orders";
+import { placeGuestOrder, checkDelivery, fetchCheckoutConfig, quoteOrder } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
 import { errorMessage } from "@/lib/api";
 import CouponField, { couponCartKey, type AppliedCoupon } from "@/components/CouponField";
@@ -29,9 +29,12 @@ export default function GuestCheckout() {
   const [checkingDelivery, setCheckingDelivery] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmedQuote, setConfirmedQuote] = useState<{ key: string; subtotal: number; discount: number; total: number } | null>(null);
   const pinValid = /^[1-9]\d{5}$/.test(pincode);
   const cartItems = items.map(item => ({ variantId: item.variantId, quantity: item.quantity }));
   const currentCoupon = appliedCoupon?.cartKey === couponCartKey(cartItems) ? appliedCoupon : null;
+  const quoteKey = `${couponCartKey(cartItems)}:${currentCoupon?.code ?? ""}`;
+  const currentQuote = confirmedQuote?.key === quoteKey ? confirmedQuote : null;
   const input = "mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-gray-900";
 
   useEffect(() => { void fetchCheckoutConfig().then(config => setShippingIncluded(config.shippingIncluded)).catch(() => {}); }, []);
@@ -41,6 +44,13 @@ export default function GuestCheckout() {
     if (!pinValid) { setError("Enter a valid 6-digit Indian PIN code."); return; }
     setBusy(true); setError("");
     try {
+      const quote = await quoteOrder(cartItems, currentCoupon?.code, true);
+      const shownTotal = currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0);
+      if (quote.total !== shownTotal) {
+        setConfirmedQuote({ key: quoteKey, ...quote });
+        setError("The cart price changed. Review the updated total, then place your order again.");
+        return;
+      }
       const order = await placeGuestOrder({
         email: email.trim(), shippingName: name.trim(), shippingPhone: phone.trim(),
         shippingAddress: `${line1.trim()}, ${city.trim()}, ${state.trim()} - ${pincode}`,
@@ -93,9 +103,9 @@ export default function GuestCheckout() {
         <section className="h-fit rounded-2xl border border-gray-200 bg-white p-6 dark:bg-[#142238]">
           <h2 className="text-xl font-bold">Order summary</h2>
           <div className="mt-5 divide-y divide-gray-100">{items.map(item => <div key={item.variantId} className="flex items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.productName}</p><p className="text-xs">{item.variantName} · ₹{toRupees(item.unitPrice).toLocaleString("en-IN")}</p></div><div className="flex items-center rounded-lg border border-gray-200"><button type="button" aria-label={`Decrease ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity - 1)} className="min-h-11 min-w-11">−</button><span className="text-sm font-semibold">{item.quantity}</span><button type="button" aria-label={`Increase ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity + 1)} className="min-h-11 min-w-11">+</button></div><button type="button" onClick={() => removeItem(item.variantId)} className="text-xs text-red-700">Remove</button></div>)}</div>
-          <div className="mt-4 flex justify-between border-t border-gray-200 pt-4 font-bold"><span>Items subtotal</span><span>₹{toRupees(currentCoupon?.subtotal ?? totalPaise).toLocaleString("en-IN")}</span></div>
-          {currentCoupon && <div className="mt-2 flex justify-between text-sm text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
-          <div className="mt-2 flex justify-between text-base font-bold"><span>Order total</span><span>₹{toRupees((currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span></div>
+          <div className="mt-4 flex justify-between border-t border-gray-200 pt-4 font-bold"><span>Items subtotal</span><span>₹{toRupees(currentQuote?.subtotal ?? currentCoupon?.subtotal ?? totalPaise).toLocaleString("en-IN")}</span></div>
+          {currentCoupon && <div className="mt-2 flex justify-between text-sm text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentQuote?.discount ?? currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
+          <div className="mt-2 flex justify-between text-base font-bold"><span>{shippingIncluded ? "Order total" : "Items total (delivery extra)"}</span><span>₹{toRupees(currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span></div>
           <div className="mt-4"><CouponField items={cartItems} onApplied={setAppliedCoupon} guest /></div>
           <p className="mt-3 text-xs">{shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Shipping availability and any charge are confirmed before dispatch."}</p>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}

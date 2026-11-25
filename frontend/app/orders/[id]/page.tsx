@@ -28,13 +28,13 @@ import {
 import { toRupees } from "@/lib/products";
 import { useToast } from "@/lib/toast";
 
-const STATUSES: OrderStatus[] = [
-  "pending",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-];
+const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
+  pending: ["processing", "cancelled"],
+  processing: ["cancelled"],
+  shipped: ["delivered"],
+  delivered: [],
+  cancelled: ["pending"],
+};
 
 export default function OrderDetailPage() {
   return (
@@ -280,7 +280,7 @@ function OrderDetailContent() {
                     }
                     className="mt-1 block w-full sm:w-48 text-sm rounded-xl border border-gray-300 px-3 py-2 bg-white"
                   >
-                    {STATUSES.map((s) => (
+                    {[order.status, ...NEXT_STATUS[order.status]].map((s) => (
                       <option key={s} value={s}>
                         {s}
                       </option>

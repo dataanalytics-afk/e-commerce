@@ -11,7 +11,7 @@ import GuestCheckout from "@/components/GuestCheckout";
 import CouponField, { couponCartKey, type AppliedCoupon } from "@/components/CouponField";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
-import { placeOrder, checkDelivery, fetchCheckoutConfig } from "@/lib/orders";
+import { placeOrder, checkDelivery, fetchCheckoutConfig, quoteOrder } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
 import { ApiError } from "@/lib/api";
 import { useToast } from "@/lib/toast";
@@ -56,6 +56,7 @@ export default function CheckoutPage() {
   const [fieldErrors, setFieldErrors] = useState<
     { field: string; message: string }[]
   >([]);
+  const [confirmedQuote, setConfirmedQuote] = useState<{ key: string; subtotal: number; discount: number; total: number } | null>(null);
 
   const loadAddresses = useCallback(async () => {
     if (!user) {
@@ -96,6 +97,8 @@ export default function CheckoutPage() {
   const selected = addresses.find((a) => a.id === selectedId) ?? null;
   const cartItems = items.map(item => ({ variantId: item.variantId, quantity: item.quantity }));
   const currentCoupon = appliedCoupon?.cartKey === couponCartKey(cartItems) ? appliedCoupon : null;
+  const quoteKey = `${couponCartKey(cartItems)}:${currentCoupon?.code ?? ""}`;
+  const currentQuote = confirmedQuote?.key === quoteKey ? confirmedQuote : null;
 
   const onSaveAddress = async (e: FormEvent) => {
     e.preventDefault();
@@ -173,6 +176,13 @@ export default function CheckoutPage() {
     setError("");
     setFieldErrors([]);
     try {
+      const quote = await quoteOrder(cartItems, currentCoupon?.code);
+      const shownTotal = currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0);
+      if (quote.total !== shownTotal) {
+        setConfirmedQuote({ key: quoteKey, ...quote });
+        setError("The cart price changed. Review the updated total, then place your order again.");
+        return;
+      }
       const order = await placeOrder({
         paymentMethod,
         whatsappOptIn,
@@ -525,16 +535,16 @@ export default function CheckoutPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between text-gray-600">
                     <span>Items total</span>
-                    <span>₹{toRupees(currentCoupon?.subtotal ?? totalPaise).toLocaleString()}</span>
+                    <span>₹{toRupees(currentQuote?.subtotal ?? currentCoupon?.subtotal ?? totalPaise).toLocaleString()}</span>
                   </div>
-                  {currentCoupon && <div className="flex justify-between text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
+                  {currentCoupon && <div className="flex justify-between text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentQuote?.discount ?? currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
                   <div className="flex justify-between text-gray-600">
                     <span>Delivery</span>
                     <span className="font-medium">{shippingIncluded ? "Included" : "Confirmed before dispatch"}</span>
                   </div>
                   <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
-                    <span>Order total</span>
-                    <span>₹{toRupees((currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span>
+                    <span>{shippingIncluded ? "Order total" : "Items total (delivery extra)"}</span>
+                    <span>₹{toRupees(currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span>
                   </div>
                   <p className="text-xs text-gray-500">{paymentMethod === "online" ? "Delivery is included in the item price. Pay on the order page within 30 minutes or the unpaid order will expire." : shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Availability and any delivery charge are confirmed before dispatch."}</p>
                 </div>

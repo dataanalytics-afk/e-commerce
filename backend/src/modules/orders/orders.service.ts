@@ -11,6 +11,8 @@ import type { CreateOrderInput, UpdateOrderStatusInput } from "./orders.validato
 import { env } from "../../config/env.js";
 import { orderNotifications } from "./notifications.schema.js";
 import { checkServiceability } from "./shipping.service.js";
+import { canChangeOrderStatus } from "./orders.lifecycle.js";
+import { taxInvoices } from "./invoices.schema.js";
 import { coupons } from "../admin/coupons.schema.js";
 import { allocateDiscount, couponDiscount } from "../admin/coupons.discount.js";
 
@@ -171,13 +173,20 @@ async function moveStock(tx: Tx, orderId: string, direction: "restore" | "take")
   }
 }
 
-async function setStatus(id: string, next: Order["status"]) {
+async function setStatus(id: string, next: Order["status"], dispatch = false) {
   return db.transaction(async (tx) => {
     const [cur] = await tx.select().from(orders).where(eq(orders.id, id)).limit(1).for("update");
     if (!cur) throw new OrderError("Order not found", 404);
     if (cur.status === next) return cur;
+    if (!canChangeOrderStatus(cur.status, next, dispatch)) {
+      throw new OrderError(next === "shipped" ? "Record a Shiprocket AWB to mark this order shipped" : `Cannot move an order from ${cur.status} to ${next}`, 409);
+    }
     if (next === "cancelled" && ["paid", "refund_required"].includes(cur.paymentStatus)) {
       throw new OrderError("A paid order needs a refund review before cancellation.", 409);
+    }
+    if (next === "cancelled") {
+      const [invoice] = await tx.select({ orderId: taxInvoices.orderId }).from(taxInvoices).where(eq(taxInvoices.orderId, id)).limit(1);
+      if (invoice) throw new OrderError("This order has a GST invoice. Handle any cancellation with a credit note review.", 409);
     }
     if (cur.paymentMethod === "online" && cur.paymentStatus !== "paid" && next !== "cancelled") {
       throw new OrderError("This order must be paid before processing or dispatch.", 409);
@@ -203,8 +212,8 @@ async function setStatus(id: string, next: Order["status"]) {
 }
 
 /** Admin status change; cancelling returns stock, re-opening takes it again */
-export async function changeOrderStatus(id: string, input: UpdateOrderStatusInput) {
-  await setStatus(id, input.status);
+export async function changeOrderStatus(id: string, input: UpdateOrderStatusInput, dispatch = false) {
+  await setStatus(id, input.status, dispatch);
   return findOrderById(id);
 }
 

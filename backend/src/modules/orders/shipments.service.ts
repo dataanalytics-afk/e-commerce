@@ -88,7 +88,7 @@ export async function recordShipmentAwb(orderId: string, awb: string) {
   const order = await findOrderById(orderId);
   if (order?.status !== "processing") throw new OrderError("Order must still be processing before recording dispatch", 409);
   if (!/^[A-Za-z0-9-]{6,60}$/.test(awb)) throw new OrderError("Enter a valid AWB from Shiprocket", 400);
-  await changeOrderStatus(orderId, { status: "shipped" });
+  await changeOrderStatus(orderId, { status: "shipped" }, true);
   const [updated] = await db.update(shipments).set({ status: "shipped", awbCode: awb, providerMessage: null }).where(eq(shipments.orderId, orderId)).returning();
   return updated;
 }

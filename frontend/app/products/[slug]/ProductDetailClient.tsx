@@ -32,7 +32,7 @@ function ProductDetailInner({ initialProduct }: { initialProduct: Product | null
   const [variantId, setVariantId] = useState(() => (vQuery && initialProduct?.variants?.find(v => v.id === vQuery)?.id) || initialProduct?.variants?.find(v => v.stock > 0)?.id || initialProduct?.variants?.[0]?.id || "");
   const [qty, setQty] = useState(1);
   const [mainImage, setMainImage] = useState<string | null>(() => initialProduct?.media?.find(m => m.resourceType === "image")?.url || initialProduct?.variants?.[0]?.media?.find(m => m.resourceType === "image")?.url || null);
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const { success, error: toastError } = useToast();
 
   useEffect(() => {
@@ -106,8 +106,9 @@ function ProductDetailInner({ initialProduct }: { initialProduct: Product | null
       toastError("Out of stock");
       return;
     }
-    if (qty > variant.stock) {
-      toastError(`Only ${variant.stock} available`);
+    const alreadyInCart = items.find(item => item.variantId === variant.id)?.quantity ?? 0;
+    if (qty + alreadyInCart > variant.stock) {
+      toastError(`Only ${variant.stock} available; ${alreadyInCart} already in your cart`);
       return;
     }
     const image =

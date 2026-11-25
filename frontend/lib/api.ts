@@ -73,10 +73,10 @@ async function tryRefreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-export async function api<T>(
+export async function apiFetch(
   endpoint: string,
   options: ApiOptions = {},
-): Promise<T> {
+): Promise<Response> {
   const { method = "GET", body, token, skipAuth = false, headers: extraHeaders = {} } = options;
 
   const headers: Record<string, string> = {
@@ -105,19 +105,13 @@ export async function api<T>(
     }
   }
 
+  return res;
+}
+
+export async function api<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
+  const res = await apiFetch(endpoint, options);
   const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    const errors: ApiFieldError[] = Array.isArray(data.errors)
-      ? data.errors
-      : [];
-    throw new ApiError(
-      data.message || "Something went wrong",
-      res.status,
-      errors,
-    );
-  }
-
+  if (!res.ok) throw new ApiError(data.message || "Something went wrong", res.status, Array.isArray(data.errors) ? data.errors : []);
   return data as T;
 }
 /** A readable message from anything thrown, with a fallback */
