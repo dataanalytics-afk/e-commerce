@@ -1,6 +1,6 @@
 # Oltimo API
 
-The Express API serves the storefront and CRM. Run `npm ci`, configure `.env` from `.env.example`, then use `npm run dev` locally or `npm run build` followed by `npm start` for production. The database must have the required migrations before startup.
+The Express API serves the storefront and CRM. Run `npm ci`, configure `.env` from `.env.example`, then use `npm run dev` locally or `npm run build` followed by `npm start` for production. `npm start` applies pending migrations before opening the HTTP server. `npm run dev` does not auto-migrate.
 
 `GET /api/v1/health` checks process liveness. `GET /api/v1/ready` checks PostgreSQL and returns 503 when the database is unavailable. Both responses are uncached. Use the readiness path for Render's HTTP health check. See the repository's [deployment runbook](../DEPLOYMENT.md) for migration, release and rollback steps.
 

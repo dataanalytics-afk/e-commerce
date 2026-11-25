@@ -4,19 +4,7 @@ This phase is implemented in code. No production database migration, provider co
 
 ## Database rollout
 
-Apply the hand written migrations in order on the backend database before deploying this backend. The previous catalogue and guest order migrations must also be present:
-
-```powershell
-cd backend
-npm run db:apply -- src/db/migrations/0013_product_catalogue_fields.sql
-npm run db:apply -- src/db/migrations/0014_guest_orders.sql
-npm run db:apply -- src/db/migrations/0015_payments.sql
-npm run db:apply -- src/db/migrations/0016_tax_invoices.sql
-npm run db:apply -- src/db/migrations/0017_order_notifications.sql
-npm run db:apply -- src/db/migrations/0018_shipments.sql
-```
-
-The `db:migrate` command does not run these hand written files. Check the database migration history first and skip files already applied. Test against a staging database before production. Existing order items have no tax snapshot and cannot be issued an invoice through this flow.
+Build the backend and run `npm start`. Startup applies pending migrations, including `0013` through `0018`, before accepting requests. The runner records checksums and handles the overlap between the early Drizzle migrations and older hand-written files. Back up a shared database and test the startup against staging first. Existing order items have no tax snapshot and cannot be issued an invoice through this flow.
 
 ## Product data and pricing
 

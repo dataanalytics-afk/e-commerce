@@ -24,14 +24,14 @@ The app reads environment variables from `backend/.env.example` and `frontend/.e
 ## Database release order
 
 1. Back up the database and record the currently deployed commit and service environment settings.
-2. Determine which SQL migrations have already been applied. The Drizzle journal covers `0000` through `0002_freezing_jubilee`; the hand-written files from `0003` onward are outside it. `0002_refresh_tokens.sql` overlaps the journaled `0002` and must not be applied again to a database already migrated through Drizzle.
-3. On a new database, run `npm run db:migrate` in `backend/`, then reconcile the hand-written SQL files before applying them. For example, `0003_product_media.sql` repeats the `media_type` enum already created by the journaled `0002` migration. A clean automated bootstrap for the full schema has not yet been consolidated. On an existing database, apply only missing migrations. Phase 6 adds `0019_admin_audit.sql` and `0020_coupons.sql`.
+2. Deploy the built backend with `npm start`. Its migration runner takes a PostgreSQL advisory lock, checks `app_schema_migrations`, and applies pending SQL files in order before the HTTP server listens. A second instance waits on the same lock. The ledger stores a checksum and refuses a changed migration file.
+3. On an existing database, the runner recognizes the first three Drizzle migrations and the orders migration from their schema objects. `0002_refresh_tokens.sql` and `0003_product_media.sql` repeat objects created by the journaled migration, so the runner records them as covered and adds the two product media indexes. Later hand-written migrations are safe to re-run on an existing database and are recorded once. A partial base schema or any SQL error stops startup; repair the database before retrying.
 4. Run `npm run db:seed` only for initial roles and permissions after reviewing its account behavior. Change the seeded admin password before giving access.
 5. Deploy the API, then the storefront. Configure the Razorpay webhook endpoint and provider credentials only after the API is healthy.
 
 ## Service settings
 
-For Render, use root directory `backend`, build command `npm ci && npm run build`, start command `npm start`, and HTTP health check path `/api/v1/ready`. The API listens on `PORT` and binds through Express. A 200 readiness response means PostgreSQL answered a probe; 503 means traffic should not be sent to that instance. `/api/v1/health` only confirms the process is responding.
+For Render, use root directory `backend`, build command `npm ci && npm run build`, start command `npm start`, and HTTP health check path `/api/v1/ready`. The API listens on `PORT` only after migrations succeed. A 200 readiness response means PostgreSQL answered a probe; 503 means traffic should not be sent to that instance. `/api/v1/health` only confirms the process is responding.
 
 For Vercel, use root directory `frontend`, framework preset Next.js, install command `npm ci`, and build command `npm run build`. Set the two frontend environment variables for every target environment. If retaining Cloudflare Workers, follow its current adapter guide and verify SSR product pages, image optimization, redirects and `/sitemap.xml` on a preview Worker before moving traffic.
 

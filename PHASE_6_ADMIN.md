@@ -4,15 +4,7 @@ The admin dashboard now has overview, products, categories, orders, inventory, c
 
 ## Deploy
 
-Run these SQL migrations on the backend database, in order, before deploying this code:
-
-```powershell
-cd backend
-npm run db:apply -- src/db/migrations/0019_admin_audit.sql
-npm run db:apply -- src/db/migrations/0020_coupons.sql
-```
-
-The SQL migration files are outside Drizzle's migration journal, so `db:migrate` does not apply them. Apply any older pending migrations first. Restart the backend after applying the migrations, then deploy the frontend. No new environment variables are needed.
+Build the backend, then run `npm start`. Startup applies all pending migrations, including `0019_admin_audit.sql` and `0020_coupons.sql`, before accepting requests. Back up a shared database first. No new environment variables are needed.
 
 ## Admin workflows
 

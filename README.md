@@ -26,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-These commands assume a migrated local database. The Drizzle migration journal covers only the first three migrations. Later hand-written SQL migrations are applied with `npm run db:apply -- <file>` after checking the target database's existing schema. See [DEPLOYMENT.md](DEPLOYMENT.md) before creating or migrating any database.
+The development command assumes a migrated local database. For a fresh or existing database, run `npm run build` then `npm start` in `backend/`; startup applies pending migrations before opening the HTTP server. See [DEPLOYMENT.md](DEPLOYMENT.md) for the migration safety rules.
 
 ## Verify
 
