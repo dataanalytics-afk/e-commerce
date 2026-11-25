@@ -8,10 +8,22 @@ import ProductsManager from "@/components/admin/ProductsManager";
 import OrdersManager from "@/components/admin/OrdersManager";
 import CategoriesManager from "@/components/admin/CategoriesManager";
 import AdminOverview from "@/components/admin/AdminOverview";
+import InventoryManager from "@/components/admin/InventoryManager";
+import CustomersManager from "@/components/admin/CustomersManager";
+import ShipmentsManager from "@/components/admin/ShipmentsManager";
+import CouponsManager from "@/components/admin/CouponsManager";
+import EnquiriesManager from "@/components/admin/EnquiriesManager";
+import AuditManager from "@/components/admin/AuditManager";
 
-type Tab = "overview" | "orders" | "products" | "categories";
+type Tab = "overview" | "orders" | "products" | "categories" | "inventory" | "customers" | "shipments" | "coupons" | "enquiries" | "activity";
 
 const NAV: { key: Tab; label: string; icon: string }[] = [
+  { key: "inventory", label: "Inventory", icon: "▤" },
+  { key: "customers", label: "Customers", icon: "♙" },
+  { key: "shipments", label: "Shipments", icon: "⇥" },
+  { key: "coupons", label: "Coupons", icon: "%" },
+  { key: "enquiries", label: "Enquiries", icon: "✉" },
+  { key: "activity", label: "Activity", icon: "◷" },
   { key: "overview", label: "Overview", icon: "📊" },
   { key: "products", label: "Products", icon: "📦" },
   { key: "categories", label: "Categories", icon: "🏷️" },
@@ -63,7 +75,7 @@ export default function AdminDashboard() {
           <p className="text-xs text-gray-400 mt-1 truncate">{displayName}</p>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {NAV.map((item) => (
             <button
               key={item.key}
@@ -126,6 +138,12 @@ export default function AdminDashboard() {
           {tab === "products" && <ProductsManager />}
           {tab === "categories" && <CategoriesManager />}
           {tab === "orders" && <OrdersManager />}
+          {tab === "inventory" && <InventoryManager />}
+          {tab === "customers" && <CustomersManager />}
+          {tab === "shipments" && <ShipmentsManager />}
+          {tab === "coupons" && <CouponsManager />}
+          {tab === "enquiries" && <EnquiriesManager />}
+          {tab === "activity" && <AuditManager />}
         </main>
       </div>
     </div>

@@ -47,7 +47,7 @@ export async function issueTaxInvoice(orderId: string, buyerStateCode: string, b
     if (!item.hsnCode || item.gstRate === null) throw new OrderError(`HSN and GST rate were not recorded for ${item.productName}`, 409);
     return {
       name: `${item.productName} (${item.variantName})`, hsn: item.hsnCode,
-      quantity: item.quantity, rate: item.gstRate, gross: item.lineTotal,
+      quantity: item.quantity, rate: item.gstRate, listGross: item.unitPrice * item.quantity, discount: item.lineDiscount, gross: item.lineTotal,
       ...splitInclusiveTax(item.lineTotal, item.gstRate, sameState),
     };
   });
@@ -99,13 +99,13 @@ export function renderTaxInvoice(snapshot: InvoiceSnapshot): Promise<Buffer> {
     doc.text(snapshot.buyer.name).text(snapshot.buyer.address).text(`State: ${snapshot.buyer.stateName} (${snapshot.buyer.stateCode})`);
     if (snapshot.buyer.gstin) doc.text(`GSTIN: ${snapshot.buyer.gstin}`);
     doc.text(`Order: ${snapshot.orderId}`);
-    doc.moveDown().font("Helvetica-Bold").text("Description / HSN / Qty / GST / Taxable / Tax / Total");
+    doc.moveDown().font("Helvetica-Bold").text("Description / HSN / Qty / Discount / GST / Taxable / Tax / Total");
     doc.font("Helvetica");
     for (const line of snapshot.lines) {
       if (doc.y > 690) doc.addPage();
       const tax = line.cgst + line.sgst + line.igst;
       doc.moveDown(0.35).text(line.name, { width: 500 });
-      doc.fontSize(9).text(`HSN ${line.hsn}  |  Qty ${line.quantity}  |  GST ${line.rate}%  |  Taxable ${money(line.taxable)}  |  Tax ${money(tax)}  |  Total ${money(line.gross)}`).fontSize(10);
+      doc.fontSize(9).text(`HSN ${line.hsn}  |  Qty ${line.quantity}  |  Discount ${money(line.discount)}  |  GST ${line.rate}%  |  Taxable ${money(line.taxable)}  |  Tax ${money(tax)}  |  Total ${money(line.gross)}`).fontSize(10);
     }
     if (doc.y > 650) doc.addPage();
     const sum = (key: "taxable" | "cgst" | "sgst" | "igst") => snapshot.lines.reduce((n, line) => n + line[key], 0);

@@ -11,6 +11,8 @@ import type { CreateOrderInput, UpdateOrderStatusInput } from "./orders.validato
 import { env } from "../../config/env.js";
 import { orderNotifications } from "./notifications.schema.js";
 import { checkServiceability } from "./shipping.service.js";
+import { coupons } from "../admin/coupons.schema.js";
+import { allocateDiscount, couponDiscount } from "../admin/coupons.discount.js";
 
 export class OrderError extends Error {
   constructor(
@@ -79,14 +81,30 @@ export async function createOrder(userId: string | null, input: CreateOrderInput
         unitPrice: row.variant.price,
         quantity,
         lineTotal: row.variant.price * quantity,
+        lineDiscount: 0,
       });
     }
+
+    const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+    let discountTotal = 0;
+    if (input.couponCode) {
+      const [coupon] = await tx.select().from(coupons).where(eq(coupons.code, input.couponCode)).limit(1).for("update");
+      if (guest && coupon && coupon.usageLimit !== null) throw new OrderError("Sign in to use this limited coupon", 409);
+      const amount = coupon ? couponDiscount(coupon, subtotal) : null;
+      if (!coupon || amount === null || amount <= 0) throw new OrderError("Coupon is unavailable for this order", 409);
+      discountTotal = amount;
+      await tx.update(coupons).set({ usedCount: coupon.usedCount + 1, updatedAt: new Date() }).where(eq(coupons.code, coupon.code));
+    }
+    const allocated = allocateDiscount(lines.map(line => line.lineTotal), discountTotal);
+    lines.forEach((line, index) => { line.lineDiscount = allocated[index]; line.lineTotal -= allocated[index]; });
 
     const [order] = await tx
       .insert(orders)
       .values({
         userId,
-        total: lines.reduce((s, l) => s + l.lineTotal, 0),
+        total: subtotal - discountTotal,
+        couponCode: input.couponCode ?? null,
+        discountTotal,
         shippingName: input.shippingName,
         shippingPhone: input.shippingPhone,
         shippingAddress: input.shippingAddress,
@@ -169,6 +187,14 @@ async function setStatus(id: string, next: Order["status"]) {
     const willReserve = isStockReserved({ userId: cur.userId, status: next });
     if (wasReserved && !willReserve) await moveStock(tx, id, "restore");
     else if (!wasReserved && willReserve) await moveStock(tx, id, "take");
+
+    if (cur.couponCode && (cur.status === "cancelled") !== (next === "cancelled")) {
+      const [coupon] = await tx.select().from(coupons).where(eq(coupons.code, cur.couponCode)).limit(1).for("update");
+      if (coupon) {
+        if (next !== "cancelled" && coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) throw new OrderError("Coupon has reached its use limit; this order cannot be reopened", 409);
+        await tx.update(coupons).set({ usedCount: Math.max(0, coupon.usedCount + (next === "cancelled" ? -1 : 1)), updatedAt: new Date() }).where(eq(coupons.code, coupon.code));
+      }
+    }
 
     const [row] = await tx.update(orders).set({ status: next, updatedAt: new Date() }).where(eq(orders.id, id)).returning();
     await tx.insert(orderNotifications).values([{ orderId: id, eventKey: next, channel: "email" }, ...(cur.whatsappOptIn ? [{ orderId: id, eventKey: next, channel: "whatsapp" }] : [])]).onConflictDoNothing();

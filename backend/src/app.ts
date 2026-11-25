@@ -19,6 +19,8 @@ import misRoutes from "./modules/mis/mis.routes.js";
 import salesRoutes from "./modules/sales/sales.routes.js";
 import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
 import { razorpayWebhookController } from "./modules/orders/payments.controller.js";
+import { adminAuditMiddleware } from "./middlewares/admin-audit.middleware.js";
+import commerceAdminRoutes from "./modules/admin/commerce.routes.js";
 
 export const app = express();
 
@@ -44,6 +46,7 @@ app.post("/api/v1/payments/razorpay/webhook", express.raw({ type: "application/j
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+app.use(adminAuditMiddleware);
 
 app.get("/api/v1/health", (_req, res) => {
   res.status(200).json({
@@ -63,5 +66,6 @@ app.use("/api/v1/addresses", addressesRoutes);
 app.use("/api/v1/mis", misRoutes);
 app.use("/api/v1/sales", salesRoutes);
 app.use("/api/v1/enquiries", enquiryRoutes);
+app.use("/api/v1/admin", commerceAdminRoutes);
 
 app.use(errorMiddleware);

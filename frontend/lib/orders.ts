@@ -18,6 +18,7 @@ export type OrderItem = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  lineDiscount: number;
 };
 
 export type Order = {
@@ -25,6 +26,8 @@ export type Order = {
   userId: string | null;
   status: OrderStatus;
   total: number;
+  couponCode: string | null;
+  discountTotal: number;
   paymentMethod: "manual" | "cod" | "online";
   paymentStatus: "pending" | "paid" | "refund_required";
   paidAt?: string | null;
@@ -44,6 +47,7 @@ export type CreateOrderBody = {
   notes?: string;
   paymentMethod?: "cod" | "online";
   whatsappOptIn?: boolean;
+  couponCode?: string;
   items: { variantId: string; quantity: number }[];
 };
 
@@ -59,6 +63,11 @@ export async function placeGuestOrder(body: CreateOrderBody & { email: string })
   const res = await api<{ success: boolean; data: { order: Order; accessToken: string } }>("/orders/guest", { method: "POST", body, skipAuth: true });
   localStorage.setItem(`oltimo_guest_order_${res.data.order.id}`, res.data.accessToken);
   return res.data.order;
+}
+
+export async function quoteOrder(items: CreateOrderBody["items"], couponCode: string, guest = false) {
+  const res = await api<{ data: { subtotal: number; discount: number; total: number; couponCode: string | null } }>("/orders/quote", { method: "POST", body: { items, couponCode, guest }, skipAuth: true });
+  return res.data;
 }
 
 export async function checkDelivery(pin: string, cod: boolean) {

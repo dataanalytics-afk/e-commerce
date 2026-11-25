@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import GuestCheckout from "@/components/GuestCheckout";
+import CouponField, { couponCartKey, type AppliedCoupon } from "@/components/CouponField";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { placeOrder, checkDelivery, fetchCheckoutConfig } from "@/lib/orders";
@@ -42,6 +43,7 @@ export default function CheckoutPage() {
   const [state, setState] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">("cod");
   const [onlineAvailable, setOnlineAvailable] = useState(false);
   const [shippingIncluded, setShippingIncluded] = useState(false);
@@ -92,6 +94,8 @@ export default function CheckoutPage() {
   }, [user, showForm, fullName]);
 
   const selected = addresses.find((a) => a.id === selectedId) ?? null;
+  const cartItems = items.map(item => ({ variantId: item.variantId, quantity: item.quantity }));
+  const currentCoupon = appliedCoupon?.cartKey === couponCartKey(cartItems) ? appliedCoupon : null;
 
   const onSaveAddress = async (e: FormEvent) => {
     e.preventDefault();
@@ -172,6 +176,7 @@ export default function CheckoutPage() {
       const order = await placeOrder({
         paymentMethod,
         whatsappOptIn,
+        couponCode: currentCoupon?.code,
         shippingName: selected.fullName,
         shippingPhone: selected.phone,
         shippingAddress: formatAddress(selected),
@@ -520,18 +525,20 @@ export default function CheckoutPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between text-gray-600">
                     <span>Items total</span>
-                    <span>₹{toRupees(totalPaise).toLocaleString()}</span>
+                    <span>₹{toRupees(currentCoupon?.subtotal ?? totalPaise).toLocaleString()}</span>
                   </div>
+                  {currentCoupon && <div className="flex justify-between text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
                   <div className="flex justify-between text-gray-600">
                     <span>Delivery</span>
                     <span className="font-medium">{shippingIncluded ? "Included" : "Confirmed before dispatch"}</span>
                   </div>
                   <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
-                    <span>Items subtotal</span>
-                    <span>₹{toRupees(totalPaise).toLocaleString()}</span>
+                    <span>Order total</span>
+                    <span>₹{toRupees((currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span>
                   </div>
                   <p className="text-xs text-gray-500">{paymentMethod === "online" ? "Delivery is included in the item price. Pay on the order page within 30 minutes or the unpaid order will expire." : shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Availability and any delivery charge are confirmed before dispatch."}</p>
                 </div>
+                <CouponField items={cartItems} onApplied={setAppliedCoupon} />
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}

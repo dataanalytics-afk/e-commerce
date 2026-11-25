@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import {
   cancelMyOrderController,
   createOrderController,
@@ -22,12 +23,45 @@ import { env } from "../../config/env.js";
 import { db } from "../../config/database.js";
 import { eq } from "drizzle-orm";
 import { orderNotifications } from "./notifications.schema.js";
+import { createOrderSchema } from "./orders.validator.js";
+import { productVariants } from "../products/product-variants.schema.js";
+import { products } from "../products/products.schema.js";
+import { coupons } from "../admin/coupons.schema.js";
+import { couponDiscount } from "../admin/coupons.discount.js";
+import { inArray } from "drizzle-orm";
 
 const router = Router();
 
 router.get("/checkout/config", (_req, res) => {
   const onlineAvailable = Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET && env.SHIPPING_INCLUDED_IN_PRICES && env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD && env.SHIPPING_ORIGIN_PIN);
   res.json({ success: true, data: { onlineAvailable, shippingIncluded: env.SHIPPING_INCLUDED_IN_PRICES } });
+});
+
+router.post("/quote", rateLimit({ windowMs: 60_000, max: 20 }), async (req, res, next) => {
+  try {
+    const parsed = createOrderSchema.pick({ items: true, couponCode: true }).extend({ guest: z.boolean().optional() }).safeParse(req.body);
+    if (!parsed.success) { res.status(400).json({ success: false, message: "Enter valid cart items and coupon code" }); return; }
+    const quantities = new Map<string, number>();
+    for (const item of parsed.data.items) quantities.set(item.variantId, (quantities.get(item.variantId) ?? 0) + item.quantity);
+    const rows = await db.select({ variant: productVariants, product: products }).from(productVariants)
+      .innerJoin(products, eq(productVariants.productId, products.id)).where(inArray(productVariants.id, [...quantities.keys()]));
+    if (rows.length !== quantities.size) { res.status(409).json({ success: false, message: "A cart item is no longer available" }); return; }
+    let subtotal = 0;
+    for (const row of rows) {
+      const quantity = quantities.get(row.variant.id)!;
+      if (!row.product.isActive || row.variant.stock < quantity || !row.product.hsnCode || row.product.gstRate === null) { res.status(409).json({ success: false, message: `${row.product.name} is not ready for checkout` }); return; }
+      subtotal += row.variant.price * quantity;
+    }
+    let discount = 0;
+    if (parsed.data.couponCode) {
+      const [coupon] = await db.select().from(coupons).where(eq(coupons.code, parsed.data.couponCode)).limit(1);
+      if (parsed.data.guest && coupon && coupon.usageLimit !== null) { res.status(409).json({ success: false, message: "Sign in to use this limited coupon" }); return; }
+      const amount = coupon ? couponDiscount(coupon, subtotal) : null;
+      if (!coupon || amount === null || amount <= 0) { res.status(409).json({ success: false, message: "Coupon is unavailable for this cart" }); return; }
+      discount = amount;
+    }
+    res.json({ success: true, data: { subtotal, discount, total: subtotal - discount, couponCode: parsed.data.couponCode ?? null } });
+  } catch (error) { next(error); }
 });
 
 router.get("/shipping/serviceability", rateLimit({ windowMs: 60_000, max: 20 }), async (req, res, next) => {

@@ -33,6 +33,8 @@ export const orders = pgTable("orders", {
   whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
   /** Total in paise */
   total: integer("total").notNull(),
+  couponCode: varchar("coupon_code", { length: 32 }),
+  discountTotal: integer("discount_total").notNull().default(0),
   shippingName: varchar("shipping_name", { length: 200 }).notNull(),
   shippingPhone: varchar("shipping_phone", { length: 20 }).notNull(),
   shippingAddress: text("shipping_address").notNull(),
@@ -65,6 +67,7 @@ export const orderItems = pgTable("order_items", {
   unitPrice: integer("unit_price").notNull(), // paise
   quantity: integer("quantity").notNull(),
   lineTotal: integer("line_total").notNull(), // paise
+  lineDiscount: integer("line_discount").notNull().default(0),
 });
 
 export type Order = typeof orders.$inferSelect;

@@ -7,6 +7,7 @@ export const createOrderSchema = z.object({
   notes: z.string().max(1000).optional(),
   paymentMethod: z.enum(["cod", "online"]).default("cod"),
   whatsappOptIn: z.boolean().default(false),
+  couponCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,32}$/).optional(),
   items: z
     .array(
       z.object({
