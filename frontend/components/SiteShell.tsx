@@ -11,7 +11,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       <Header />
-      <main className="flex-1 pb-20 lg:pb-0">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 pb-20 lg:pb-0">{children}</main>
       <Footer />
       <MobileCartBar />
       <MotionLayer />

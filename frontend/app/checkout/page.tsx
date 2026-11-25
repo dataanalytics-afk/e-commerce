@@ -231,7 +231,7 @@ export default function CheckoutPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--background,#f8f7f4)]">
       <Header />
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 md:py-10">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 md:py-10">
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 tracking-tight">
           Checkout
         </h1>

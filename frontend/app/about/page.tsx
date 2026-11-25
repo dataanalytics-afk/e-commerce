@@ -9,6 +9,7 @@ import TreadDivider from "@/components/TreadDivider";
 export const metadata: Metadata = {
   title: "About — Oltimo Lubes & Chemicals",
   description: "Oltimo Lubes & Chemicals, Gurgaon: ISO-certified manufacturing of industrial and automotive lubricants.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {

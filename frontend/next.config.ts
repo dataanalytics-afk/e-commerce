@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
+import oldSiteProducts from "./data/old-site-products.json";
 
 const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
+  async redirects() {
+    return oldSiteProducts.flatMap(product => {
+      const path = new URL(product.sourceUrl).pathname.replace(/\/$/, "");
+      return [path, `${path}/`].map(source => ({ source, destination: `/lubricants/${product.slug}`, statusCode: 301 }));
+    });
+  },
   /* config options here */
   experimental: {
     agentFeedback: true,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteShell from "@/components/SiteShell";
 import { findOldSiteProduct, oldSiteProducts } from "@/lib/old-site-catalog";
+import { absoluteUrl, safeJsonLd } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = findOldSiteProduct(slug);
   if (!product) return { title: "Product not found | Oltimo" };
-  return { title: `${product.name} | Oltimo Lubricants`, description: (product.summary || product.description).slice(0, 155), alternates: { canonical: `/lubricants/${slug}` }, openGraph: { title: product.name, description: product.summary || product.description.slice(0, 155), images: product.imageLocal ? [product.imageLocal] : [] } };
+  return { title: `${product.name} | Oltimo Lubricants`, description: (product.summary || product.description).slice(0, 155), alternates: { canonical: `/lubricants/${slug}` }, openGraph: { type: "website", title: product.name, description: product.summary || product.description.slice(0, 155), url: absoluteUrl(`/lubricants/${slug}`), images: product.imageLocal ? [product.imageLocal] : [] } };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -23,6 +24,8 @@ export default async function ProductPage({ params }: Props) {
   const specs = Object.entries(product.specs);
   const whatsapp = `https://wa.me/919717139396?text=${encodeURIComponent(`Hello Oltimo, I would like a quote for ${product.name}.`)}`;
   return <SiteShell><article className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-16">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({ "@context": "https://schema.org", "@type": "Product", name: product.name, description: product.summary || product.description, image: product.imageLocal ? [absoluteUrl(product.imageLocal)] : undefined, brand: { "@type": "Brand", name: product.brand }, sku: product.sku || undefined, url: absoluteUrl(`/lubricants/${slug}`), ...(product.pricePaise !== null && product.stock !== null ? { offers: { "@type": "Offer", priceCurrency: "INR", price: (product.pricePaise / 100).toFixed(2), availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}) }) }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") }, { "@type": "ListItem", position: 2, name: "Lubricants", item: absoluteUrl("/lubricants") }, { "@type": "ListItem", position: 3, name: product.name, item: absoluteUrl(`/lubricants/${slug}`) }] }) }} />
     <nav aria-label="Breadcrumb" className="text-sm text-gray-600 dark:text-slate-300"><Link href="/">Home</Link> / <Link href="/lubricants">Lubricants</Link> / <span aria-current="page">{product.name}</span></nav>
     <div className="mt-8 grid gap-9 lg:grid-cols-2 lg:gap-14">
       <div className="relative aspect-square overflow-hidden rounded-3xl border border-gray-200 bg-slate-100 dark:bg-[#23344d]"><Image src={product.imageLocal || product.imageSource || "/oltimo/automotive.webp"} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain p-6" /></div>

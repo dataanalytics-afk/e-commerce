@@ -98,7 +98,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
             <div className="text-center mb-8">

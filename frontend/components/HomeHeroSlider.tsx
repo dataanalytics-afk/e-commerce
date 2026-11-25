@@ -43,7 +43,7 @@ export default function HomeHeroSlider() {
             {categories.map((category, index) => (
               <Link key={category.name} href={category.href} className={`${styles.card} ${active > 0 && active !== index + 1 ? styles.dimmed : ""}`}>
                 <span className={styles.cardNumber}>0{index + 1}</span>
-                <div className={styles.imageWrap}><Image src={category.image} alt={category.alt} fill priority sizes="(max-width: 768px) 30vw, 16vw" className={styles.image} /></div>
+                <div className={styles.imageWrap}><Image src={category.image} alt={category.alt} fill priority={index === 0} sizes="(max-width: 768px) 30vw, 16vw" className={styles.image} /></div>
                 <span className={styles.cardName}>{category.name}</span>
                 <span className={styles.cardNote}>{category.note}</span>
               </Link>

@@ -4,7 +4,8 @@ import ShopView from "@/components/ShopView";
 
 export const metadata: Metadata = {
   title: "Shop — Oltimo Lubricants, Tyres & Batteries",
-  description: "Buy Oltimo engine oils, industrial lubricants, greases, tyres and batteries online with PAN India delivery.",
+  description: "Browse Oltimo lubricants online. Ask the team about available batteries, tyres and delivery options.",
+  alternates: { canonical: "/shop" },
 };
 
 export default function ShopPage() {

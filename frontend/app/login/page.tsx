@@ -133,7 +133,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
-      <main className="flex-1 flex items-center justify-center px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-12">
         <Suspense
           fallback={
             <div className="text-gray-400 animate-pulse">Loading…</div>

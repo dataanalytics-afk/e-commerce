@@ -86,7 +86,7 @@ function VariantDetailContent() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
         <Link
           href={`/products/${slug}`}
           className="text-sm text-amber-600 font-medium hover:underline mb-6 inline-block"

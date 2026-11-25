@@ -68,7 +68,7 @@ export default function GuestCheckout() {
 
   return <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
     <Header />
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:px-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Guest checkout</p><h1 className="mt-2 text-3xl font-bold">Place your order</h1></div>
         <Link href="/login?next=/checkout" className="text-sm font-semibold text-amber-700 underline">Have an account? Log in</Link>

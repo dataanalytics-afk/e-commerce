@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import SiteShell, { PageBanner } from "@/components/SiteShell";
 import EnquiryForm from "@/components/EnquiryForm";
+import { absoluteUrl, safeJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Contact — Oltimo Lubes & Chemicals",
   description: "Call, WhatsApp or visit Oltimo in Gurgaon for orders, dealership and bulk enquiries.",
+  alternates: { canonical: "/contact" },
 };
 
 const PHONE = "+91 97171 39396";
@@ -27,6 +29,7 @@ const OFFICES = [
 export default function ContactPage() {
   return (
     <SiteShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({ "@context": "https://schema.org", "@type": "LocalBusiness", name: "Oltimo Lubes & Chemicals Pvt. Ltd.", url: absoluteUrl("/contact"), telephone: PHONE, address: { "@type": "PostalAddress", streetAddress: "SCO 37, Sector 12A, HUDA Market, Old Delhi Gurgaon Road", addressLocality: "Gurugram", postalCode: "122001", addressRegion: "Haryana", addressCountry: "IN" } }) }} />
       <PageBanner
         eyebrow="Contact"
         title="Talk to a lubrication expert"

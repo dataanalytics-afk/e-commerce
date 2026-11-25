@@ -133,7 +133,7 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">
           {tab === "overview" && <AdminOverview />}
           {tab === "products" && <ProductsManager />}
           {tab === "categories" && <CategoriesManager />}

@@ -6,6 +6,7 @@ import ProductFinder from "@/components/ProductFinder";
 export const metadata: Metadata = {
   title: "Vehicle product finder | Oltimo",
   description: "Check verified oil, battery and tyre fitment by vehicle make, model and year, or ask Oltimo for help.",
+  alternates: { canonical: "/finder" },
 };
 
 export default function FinderPage() {

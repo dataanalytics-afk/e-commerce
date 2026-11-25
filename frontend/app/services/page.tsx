@@ -6,6 +6,7 @@ import EnquiryForm from "@/components/EnquiryForm";
 export const metadata: Metadata = {
   title: "Services — Oltimo white labelling, exports & bulk supply",
   description: "Private-label lubricant manufacturing, international orders and bulk industrial supply from Oltimo.",
+  alternates: { canonical: "/services" },
 };
 
 const STEPS = [

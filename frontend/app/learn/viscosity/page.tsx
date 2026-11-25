@@ -6,6 +6,7 @@ import ViscosityLab from "@/components/ViscosityLab";
 export const metadata: Metadata = {
   title: "What does 5W-30 mean? Engine oil grades explained | Oltimo",
   description: "An interactive guide to SAE engine oil grades: what the W number and the second number mean, and how to choose.",
+  alternates: { canonical: "/learn/viscosity" },
 };
 
 const FAQ = [

@@ -231,7 +231,7 @@ function OrderDetailContent() {
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={() => setCheckoutReady(true)} />
       <Header />
 
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
         <Link
           href={backHref}
           className="text-sm text-amber-600 font-medium hover:underline mb-6 inline-block"
