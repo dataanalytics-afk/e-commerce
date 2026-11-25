@@ -34,6 +34,12 @@ async function exists(client: pg.Client, object: string): Promise<boolean> {
 }
 
 async function baseState(client: pg.Client, name: string): Promise<"present" | "absent"> {
+  // 0001 removes the enum created by 0000. A database that has already
+  // reached 0001 therefore has users but no user_role type.
+  if (name === "0000_third_zuras"
+    && await exists(client, "table:users")
+    && await exists(client, "column:users.first_name")
+    && await exists(client, "column:users.role_id")) return "present";
   const checks = baseObjects[name];
   let found = 0;
   for (const object of checks) if (await exists(client, object)) found++;
