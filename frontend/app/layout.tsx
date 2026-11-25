@@ -21,8 +21,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Oltimo – Premium Oils, Tyres & Batteries",
   description:
-    "High-performance industrial & automotive lubricants, tyres and batteries from Oltimo Lubes & Chemicals Pvt. Ltd., Gurgaon.",
-  openGraph: { type: "website", siteName: "Oltimo", title: "Oltimo | Lubricants, Batteries & Tyres", description: "Explore Oltimo lubricants and enquire about batteries and tyres.", url: siteUrl, images: ["/oltimo/automotive.webp"] },
+    "Explore Oltimo lubricants and enquire about batteries and tyres from Oltimo Lubes & Chemicals in Gurugram.",
+  openGraph: { type: "website", siteName: "Oltimo", title: "Oltimo | Lubricants, Batteries & Tyres", description: "Explore Oltimo lubricants and enquire about batteries and tyres.", url: siteUrl, images: [{ url: "/brand/oltimo-logo-original.jpg", width: 887, height: 207, alt: "Oltimo" }] },
+  twitter: { card: "summary_large_image", images: ["/brand/oltimo-logo-original.jpg"] },
 };
 
 export default function RootLayout({

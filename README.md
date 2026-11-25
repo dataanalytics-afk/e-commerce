@@ -47,6 +47,7 @@ The API provides `/api/v1/health` for process liveness and `/api/v1/ready` for d
 
 ## Product and feature notes
 
+- [Brand redesign phase 1](PHASE_1_REDESIGN.md)
 - [Phase 6 admin panel](PHASE_6_ADMIN.md)
 - [Phase 7 SEO](PHASE_7_SEO.md)
 - [Storefront guide](frontend/README.md)

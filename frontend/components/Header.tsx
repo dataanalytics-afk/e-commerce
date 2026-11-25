@@ -2,210 +2,53 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import ThemeToggle from "@/components/ThemeToggle";
 
-function CartIcon({ className = "w-5 h-5" }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l3-8H6.4M7 13L5.4 5M7 13l-2 7h14M10 20a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z" />
-    </svg>
-  );
-}
-
-const NAV = [
-  { href: "/", label: "Home" },
+const categories = [
   { href: "/lubricants", label: "Lubricants" },
   { href: "/batteries", label: "Batteries" },
   { href: "/tyres", label: "Tyres" },
-  { href: "/finder", label: "Finder" },
-  { href: "/about", label: "About" },
+] as const;
+const more = [
+  { href: "/shop", label: "All products" },
+  { href: "/about", label: "Our story" },
+  { href: "/services", label: "Services" },
   { href: "/contact", label: "Contact" },
-];
+] as const;
+
+function CartIcon() {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path strokeLinecap="round" strokeLinejoin="round" d="M3 4h2l2 11h11l3-8H6M9 20h.01M18 20h.01" /></svg>;
+}
 
 export default function Header() {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const router = useRouter();
   const { user, logout } = useAuth();
   const { count } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const router = useRouter();
+  const active = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const signOut = async () => { await logout(); setMobileOpen(false); router.push("/"); };
 
-  const handleLogout = async () => {
-    await logout();
-    setMobileOpen(false);
-    router.push("/");
-  };
-
-  const navLink =
-    "relative text-sm font-medium text-gray-600 hover:text-gray-900 transition after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:w-0 after:bg-amber-500 after:transition-all hover:after:w-full";
-
-  return (
-    <>
-      <div className="bg-gray-950 text-gray-300 text-[11px] sm:text-xs py-2 tracking-wide">
-        <div className="max-w-7xl mx-auto px-4 flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-3">
-            <span className="text-amber-400/90">●</span>
-            <span>PAN India delivery</span>
-            <span className="hidden sm:inline text-gray-600">|</span>
-            <span className="hidden sm:inline">Oils · Tyres · Batteries</span>
-          </div>
-          <a href="tel:+919717139396" className="hover:text-amber-400 transition font-medium">
-            +91 97171 39396
-          </a>
+  return <>
+    <div className="brand-utility"><div className="brand-container flex items-center justify-between gap-4 py-2 text-xs"><span>Oltimo Lubes &amp; Chemicals · Gurugram, Haryana</span><a href="https://wa.me/919717139396" className="font-semibold hover:underline">WhatsApp +91 97171 39396</a></div></div>
+    <header className="brand-header sticky top-0 z-50 border-b">
+      <div className="brand-container flex min-h-[70px] items-center justify-between gap-4 py-2">
+        <Link href="/" className="brand-logo" aria-label="Oltimo home"><Image src="/brand/oltimo-logo-original.jpg" alt="" width={887} height={207} priority sizes="(max-width: 640px) 145px, 180px" className="h-auto w-[145px] sm:w-[180px]" /></Link>
+        <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">{more.map(item => <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className="brand-nav-link">{item.label}</Link>)}</nav>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
+          <Link href="/checkout" aria-label={`Cart, ${count} items`} className="brand-icon-link relative"><CartIcon />{count > 0 && <span className="brand-cart-count">{count}</span>}</Link>
+          {user ? <Link href={user.role === "admin" ? "/dashboard/admin" : "/dashboard/customer"} className="brand-nav-link hidden lg:inline">Dashboard</Link> : <Link href="/login" className="brand-nav-link hidden lg:inline">Sign in</Link>}
+          <Link href="/contact" className="brand-quote hidden sm:inline-flex">Request a quote</Link>
+          <button type="button" aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-controls="brand-mobile-menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)} className="brand-icon-link lg:hidden"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{mobileOpen ? <path d="M5 5l14 14M19 5L5 19" /> : <path d="M3 6h18M3 12h18M3 18h18" />}</svg></button>
         </div>
       </div>
-
-      <header className="site-header sticky top-0 z-50 backdrop-blur-xl border-b shadow-[0_1px_0_rgba(0,0,0,0.04)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 md:h-[4.25rem]">
-            <Link href="/" className="relative w-28 h-10 shrink-0">
-              <Image
-                src="https://oltimo.co.in/wp-content/uploads/2026/02/Oltimo-Logo_page-0001.jpg"
-                alt="Oltimo"
-                fill
-                className="object-contain object-left"
-                priority
-              />
-            </Link>
-
-            <nav className="hidden lg:flex items-center gap-8">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={`${navLink} ${isActive(item.href) ? "!text-gray-900 after:!w-full" : ""}`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="hidden lg:flex items-center gap-2">
-              <ThemeToggle />
-              <Link
-                href="/checkout"
-                className="relative flex items-center gap-2 px-3 py-2 rounded-full text-gray-700 hover:bg-gray-100 transition"
-              >
-                <CartIcon />
-                <span className="text-sm font-medium">Cart</span>
-                {count > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    {count}
-                  </span>
-                )}
-              </Link>
-
-              {user ? (
-                <>
-                  <Link
-                    href={user.role === "admin" ? "/dashboard/admin" : "/dashboard/customer"}
-                    className="ml-1 px-4 py-2 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition"
-                  >
-                    Dashboard
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="px-3 py-2 text-sm text-gray-500 hover:text-gray-800"
-                  >
-                    Logout
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/signup"
-                    className="px-5 py-2.5 rounded-full btn-primary text-sm shadow-md shadow-amber-500/25"
-                  >
-                    Sign up
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <div className="lg:hidden flex items-center gap-1">
-              <ThemeToggle />
-              <Link href="/checkout" className="relative p-2.5 text-gray-800" aria-label="Cart">
-                <CartIcon className="w-6 h-6" />
-                {count > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
-                    {count}
-                  </span>
-                )}
-              </Link>
-              <button
-                type="button"
-                className="p-2.5 text-gray-700"
-                onClick={() => setMobileOpen(!mobileOpen)}
-                aria-label="Menu"
-              >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  {mobileOpen ? (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  ) : (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                  )}
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {mobileOpen && (
-          <div className="mobile-menu lg:hidden border-t px-4 py-5 space-y-1 shadow-lg">
-            {[
-              ...NAV.map((n) => [n.href, n.label]),
-              ["/checkout", `Cart${count > 0 ? ` (${count})` : ""}`],
-            ].map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={isActive(href) ? "page" : undefined}
-                className="block px-3 py-2.5 rounded-xl text-gray-700 hover:bg-gray-50 font-medium"
-                onClick={() => setMobileOpen(false)}
-              >
-                {label}
-              </Link>
-            ))}
-            <div className="pt-3 border-t border-gray-100 space-y-1">
-              {user ? (
-                <>
-                  <Link
-                    href={user.role === "admin" ? "/dashboard/admin" : "/dashboard/customer"}
-                    className="block px-3 py-2.5 rounded-xl bg-gray-900 text-white text-center font-medium"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    Dashboard
-                  </Link>
-                  <button type="button" onClick={handleLogout} className="block w-full px-3 py-2.5 text-gray-500 text-left">
-                    Logout
-                  </button>
-                </>
-              ) : (
-                <div className="flex gap-2 px-1">
-                  <Link href="/login" className="flex-1 text-center py-2.5 rounded-xl border font-medium" onClick={() => setMobileOpen(false)}>
-                    Login
-                  </Link>
-                  <Link href="/signup" className="flex-1 text-center py-2.5 rounded-xl btn-primary" onClick={() => setMobileOpen(false)}>
-                    Sign up
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </header>
-    </>
-  );
+      <nav aria-label="Product categories" className="brand-category-rail"><div className="brand-container flex items-center gap-2 overflow-x-auto py-2">{categories.map(item => <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className="brand-category-link">{item.label}</Link>)}</div></nav>
+      {mobileOpen && <div id="brand-mobile-menu" className="brand-mobile-menu border-t lg:hidden"><nav aria-label="Mobile menu" className="brand-container grid gap-1 py-3">{more.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className="brand-menu-link">{item.label}</Link>)}{user ? <><Link href={user.role === "admin" ? "/dashboard/admin" : "/dashboard/customer"} onClick={() => setMobileOpen(false)} className="brand-menu-link">Dashboard</Link><button type="button" onClick={() => void signOut()} className="brand-menu-link text-left">Sign out</button></> : <><Link href="/login" onClick={() => setMobileOpen(false)} className="brand-menu-link">Sign in</Link><Link href="/signup" onClick={() => setMobileOpen(false)} className="brand-menu-link">Create account</Link></>}</nav></div>}
+    </header>
+  </>;
 }
