@@ -27,6 +27,13 @@ export type FormState = {
   categoryId: string;
   subcategoryId: string;
   description: string;
+  sku: string;
+  brand: string;
+  grade: string;
+  capacity: string;
+  size: string;
+  specsJson: string;
+  sourceUrl: string;
   hsnCode: string;
   gstRate: string;
   descriptionBlocks: BlockForm[];
@@ -48,6 +55,13 @@ export const emptyForm = (): FormState => ({
   categoryId: "",
   subcategoryId: "",
   description: "",
+  sku: "",
+  brand: "",
+  grade: "",
+  capacity: "",
+  size: "",
+  specsJson: "{}",
+  sourceUrl: "",
   hsnCode: "",
   gstRate: "",
   descriptionBlocks: [],

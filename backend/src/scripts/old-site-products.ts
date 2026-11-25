@@ -1,4 +1,4 @@
-/** Reviewable WooCommerce import. Prepare and inspect before any database write. */
+﻿/** Reviewable WooCommerce import. Prepare and inspect before any database write. */
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -17,6 +17,7 @@ type ReviewedProduct = {
   sourceId: number; sourceUrl: string; name: string; slug: string; category: "lubricants";
   brand: string; grade: string | null; capacity: string | null; size: string | null;
   description: string; summary: string; specs: Record<string, string>; sku: string | null;
+  hsnCode: string | null; gstRate: number | null;
   pricePaise: number | null; stock: number | null; imageSource: string | null; imageLocal: string | null;
 };
 const reviewedSchema = z.array(z.object({
@@ -25,6 +26,8 @@ const reviewedSchema = z.array(z.object({
   brand: z.string().min(1), grade: z.string().nullable(), capacity: z.string().nullable(), size: z.string().nullable(),
   summary: z.string(), description: z.string().min(10), specs: z.record(z.string(), z.string()),
   sku: z.string().min(1).nullable(), pricePaise: z.number().int().positive().nullable(),
+  hsnCode: z.string().regex(/^\d{4,12}$/).nullable().default(null),
+  gstRate: z.number().int().min(0).max(100).nullable().default(null),
   stock: z.number().int().min(0).nullable(), imageSource: z.url().nullable(),
   imageLocal: z.string().startsWith("/products/").nullable(),
 }));
@@ -65,6 +68,8 @@ function issues(product: ReviewedProduct): string[] {
   if (!product.name) missing.push("name");
   if (!product.description) missing.push("description");
   if (!product.sku) missing.push("SKU");
+  if (!product.hsnCode) missing.push("HSN code");
+  if (product.gstRate === null || product.gstRate === undefined) missing.push("GST rate");
   if (!product.pricePaise || product.pricePaise <= 0) missing.push("INR price");
   if (product.stock === null || product.stock < 0) missing.push("stock");
   if (!product.imageSource) missing.push("image");
@@ -76,15 +81,18 @@ async function save(products: ReviewedProduct[]) {
   await mkdir(path.dirname(frontendFile), { recursive: true });
   await writeFile(reviewFile, JSON.stringify(products, null, 2) + "\n");
   await writeFile(frontendFile, JSON.stringify(products, null, 2) + "\n");
-  const fields: (keyof ReviewedProduct)[] = ["sourceId", "sourceUrl", "name", "slug", "category", "brand", "grade", "capacity", "size", "summary", "description", "specs", "sku", "pricePaise", "stock", "imageSource", "imageLocal"];
+  const fields: (keyof ReviewedProduct)[] = ["sourceId", "sourceUrl", "name", "slug", "category", "brand", "grade", "capacity", "size", "summary", "description", "specs", "sku", "hsnCode", "gstRate", "pricePaise", "stock", "imageSource", "imageLocal"];
   await writeFile(csvFile, [fields.join(","), ...products.map(p => fields.map(f => csv(p[f])).join(","))].join("\n") + "\n");
+  await writeReport(products);
+}
+async function writeReport(products: ReviewedProduct[]) {
   const missing = products.map(p => ({ p, fields: issues(p) }));
-  const lines = ["# Old-site product import review", "", "Source: `backend/data/old-site/woocommerce-products.json`", `Products: ${products.length}`, `Ready to import: ${missing.filter(x => !x.fields.length).length}`, "", "The public feed contains 24 records; one repeated HydroZYP-68 name was deduplicated. The old feed uses USD and zero prices. Zero is treated as **missing**, never as a selling price. No stock or SKU is published.", "", "| Product | Missing required fields | Other details to verify |", "| --- | --- | --- |"];
+  const lines = ["# Old-site product import review", "", "Source: `backend/data/old-site/woocommerce-products.json`", `Products: ${products.length}`, `Ready to import: ${missing.filter(x => !x.fields.length).length}`, "", "The public feed contains 24 records; one repeated HydroZYP-68 name was deduplicated. The old feed uses USD and zero prices. Zero is treated as **missing**, never as a selling price. No stock, SKU, HSN code or GST rate is published.", "", "| Product | Missing required fields | Other details to verify |", "| --- | --- | --- |"];
   for (const { p, fields } of missing) {
     const optional = [!p.grade && "grade", !p.capacity && "capacity", !p.size && "size"].filter(Boolean).join(", ");
-    lines.push(`| ${p.name.replace(/\|/g, "\\|")} | ${fields.join(", ") || "—"} | ${optional || "—"} |`);
+    lines.push(`| ${p.name.replace(/\|/g, "\\|")} | ${fields.join(", ") || "â€”"} | ${optional || "â€”"} |`);
   }
-  lines.push("", "Fill `products.review.json` with approved SKU, INR price in paise, and stock before `catalog:apply`. The import refuses to write while any required field is missing. `catalog:prepare` regenerates the review file, so keep a copy of manual edits before rerunning it.");
+  lines.push("", "Fill `products.review.json` with approved SKU, HSN code, GST rate, INR price in paise, and stock before `catalog:apply`. The import refuses to write while any required field is missing. Use `catalog:report` to refresh this report without overwriting manual review edits.");
   await writeFile(reportFile, lines.join("\n") + "\n");
 }
 
@@ -105,7 +113,7 @@ async function prepare() {
       ? Number(item.prices.price) * 10 ** (2 - item.prices.currency_minor_unit) : null;
     products.push({ sourceId: item.id, sourceUrl: item.permalink, name: item.name, slug,
       category: "lubricants", brand: "Oltimo", grade, capacity, size: null, summary: plain(item.short_description), description, specs,
-      sku: item.sku || null, pricePaise, stock: null, imageSource: item.images?.[0]?.src ?? null, imageLocal: null });
+      sku: item.sku || null, hsnCode: null, gstRate: null, pricePaise, stock: null, imageSource: item.images?.[0]?.src ?? null, imageLocal: null });
   }
   await save(products);
   console.log(`Prepared ${products.length} unique products. Review ${reportFile}`);
@@ -136,6 +144,7 @@ async function images() {
 
 async function apply() {
   const productsToImport = reviewedSchema.parse(JSON.parse(await readFile(reviewFile, "utf8")));
+  await writeReport(productsToImport);
   const incomplete = productsToImport.filter(p => issues(p).length);
   if (incomplete.length) throw new Error(`${incomplete.length} products have missing required fields. Review ${reportFile}; no database changes made.`);
   if (new Set(productsToImport.map(p => p.slug)).size !== productsToImport.length || new Set(productsToImport.map(p => p.sku)).size !== productsToImport.length) {
@@ -155,7 +164,7 @@ async function apply() {
         if (existing) continue; // Never overwrite an admin-edited product.
         const [product] = await tx.insert(products).values({ name: item.name, slug: item.slug, categoryId: category.id,
           description: item.description, sku: item.sku, brand: item.brand, grade: item.grade, capacity: item.capacity,
-          size: item.size, specs: item.specs, sourceUrl: item.sourceUrl, isActive: true }).returning();
+          size: item.size, specs: item.specs, sourceUrl: item.sourceUrl, hsnCode: item.hsnCode, gstRate: item.gstRate, isActive: true }).returning();
         await tx.insert(productVariants).values({ productId: product.id, name: item.capacity || "Standard", price: item.pricePaise!, stock: item.stock! });
         if (item.imageLocal) await tx.insert(productMedia).values({ productId: product.id, url: item.imageLocal, publicId: `old-site-${item.sourceId}`, resourceType: "image" });
       }
@@ -167,5 +176,7 @@ async function apply() {
 const mode = process.argv[2];
 if (mode === "--prepare") await prepare();
 else if (mode === "--images") await images();
+else if (mode === "--report") await writeReport(reviewedSchema.parse(JSON.parse(await readFile(reviewFile, "utf8"))));
 else if (mode === "--apply") await apply();
-else throw new Error("Use --prepare, --images, or --apply");
+else throw new Error("Use --prepare, --images, --report, or --apply");
+

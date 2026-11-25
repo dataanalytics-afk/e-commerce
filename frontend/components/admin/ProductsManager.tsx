@@ -25,6 +25,7 @@ import {
 import ProductAccordionList from "@/components/admin/ProductAccordionList";
 import ProductFormModal from "@/components/admin/ProductFormModal";
 import BulkCsvImport from "@/components/admin/BulkCsvImport";
+import OldSiteImportReview from "@/components/admin/OldSiteImportReview";
 import {
   blockFromApi,
   blocksToApi,
@@ -40,6 +41,13 @@ function productToForm(p: Product): FormState {
     categoryId: p.categoryId,
     subcategoryId: p.subcategoryId ?? "",
     description: p.description,
+    sku: p.sku ?? "",
+    brand: p.brand ?? "",
+    grade: p.grade ?? "",
+    capacity: p.capacity ?? "",
+    size: p.size ?? "",
+    specsJson: JSON.stringify(p.specs ?? {}, null, 2),
+    sourceUrl: p.sourceUrl ?? "",
     hsnCode: p.hsnCode ?? "",
     gstRate: p.gstRate === null || p.gstRate === undefined ? "" : String(p.gstRate),
     descriptionBlocks: (p.descriptionBlocks ?? []).map(blockFromApi),
@@ -74,6 +82,13 @@ function formToCreatePayload(form: FormState): ProductFormInput {
     categoryId: form.categoryId,
     subcategoryId: form.subcategoryId || null,
     description: form.description.trim(),
+    sku: form.sku.trim() || null,
+    brand: form.brand.trim() || null,
+    grade: form.grade.trim() || null,
+    capacity: form.capacity.trim() || null,
+    size: form.size.trim() || null,
+    specs: JSON.parse(form.specsJson),
+    sourceUrl: form.sourceUrl.trim() || null,
     hsnCode: form.hsnCode.trim() || null,
     gstRate: form.gstRate === "" ? null : Number(form.gstRate),
     descriptionBlocks: blocksToApi(form.descriptionBlocks),
@@ -173,10 +188,19 @@ export default function ProductsManager() {
       if (form.description.trim().length < 10) {
         throw new Error("Description must be at least 10 characters");
       }
-      if (
-        form.variants.some((v) => !v.priceRupees || Number(v.priceRupees) <= 0)
-      ) {
-        throw new Error("Each variant needs a price greater than 0");
+      let specs: Record<string, string>;
+      try {
+        specs = JSON.parse(form.specsJson);
+        if (!specs || Array.isArray(specs) || typeof specs !== "object" || Object.values(specs).some(value => typeof value !== "string")) throw new Error();
+      } catch {
+        throw new Error("Specifications must be a JSON object with text values");
+      }
+      if (form.isActive && (!form.sku.trim() || !/^\d{4,12}$/.test(form.hsnCode) || form.gstRate === "")) {
+        throw new Error("Active products need an SKU, HSN code and GST rate before they can be sold");
+      }
+      if (form.variants.some(v => !Number.isFinite(Number(v.priceRupees)) || Number(v.priceRupees) <= 0 ||
+        !Number.isInteger(Number(v.stock)) || Number(v.stock) < 0 || v.stock.trim() === "")) {
+        throw new Error("Each variant needs a positive price and a whole-number stock of zero or more");
       }
 
       if (editing) {
@@ -186,6 +210,13 @@ export default function ProductsManager() {
           categoryId: form.categoryId,
           subcategoryId: form.subcategoryId || null,
           description: form.description.trim(),
+          sku: form.sku.trim() || null,
+          brand: form.brand.trim() || null,
+          grade: form.grade.trim() || null,
+          capacity: form.capacity.trim() || null,
+          size: form.size.trim() || null,
+          specs,
+          sourceUrl: form.sourceUrl.trim() || null,
           hsnCode: form.hsnCode.trim() || null,
           gstRate: form.gstRate === "" ? null : Number(form.gstRate),
           descriptionBlocks: blocksToApi(form.descriptionBlocks),
@@ -271,6 +302,7 @@ export default function ProductsManager() {
         </div>
       )}
 
+      <OldSiteImportReview />
       <BulkCsvImport categories={categories} products={products} onImported={load} />
 
       <ProductAccordionList

@@ -17,9 +17,10 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed/index.ts",
     "db:apply": "tsx src/db/apply-sql.ts",
-    "catalog:prepare": "tsx src/scripts/old-site-products.ts --prepare",
-    "catalog:images": "tsx src/scripts/old-site-products.ts --images",
-    "catalog:apply": "tsx src/scripts/old-site-products.ts --apply"
+    "catalog:prepare": "npm run build && node dist/scripts/old-site-products.js --prepare",
+    "catalog:images": "npm run build && node dist/scripts/old-site-products.js --images",
+    "catalog:report": "npm run build && node dist/scripts/old-site-products.js --report",
+    "catalog:apply": "npm run build && node dist/scripts/old-site-products.js --apply"
   },
   "directories": {
     "test": "tests"

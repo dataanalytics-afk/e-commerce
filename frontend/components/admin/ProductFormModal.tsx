@@ -90,6 +90,16 @@ export default function ProductFormModal({
             />
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium text-gray-700">SKU<input value={form.sku} onChange={e => onChange({ sku: e.target.value })} maxLength={100} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">Brand<input value={form.brand} onChange={e => onChange({ brand: e.target.value })} maxLength={100} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">Grade<input value={form.grade} onChange={e => onChange({ grade: e.target.value })} maxLength={100} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">Capacity<input value={form.capacity} onChange={e => onChange({ capacity: e.target.value })} maxLength={100} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">Size<input value={form.size} onChange={e => onChange({ size: e.target.value })} maxLength={100} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">Source URL<input type="url" value={form.sourceUrl} onChange={e => onChange({ sourceUrl: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+          </div>
+          <label className="block text-sm font-medium text-gray-700">Specifications JSON<textarea rows={3} value={form.specsJson} onChange={e => onChange({ specsJson: e.target.value })} className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 font-mono text-xs" /></label>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
             <select
