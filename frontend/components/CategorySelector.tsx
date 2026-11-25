@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
-import { DEFAULT_CATEGORIES } from "@/lib/data";
-import { fetchCategories, type Category } from "@/lib/products";
 import CategoryArt from "@/components/CategoryArt";
 
 interface CategorySelectorProps {
@@ -24,41 +21,11 @@ export default function CategorySelector({
   selected,
   onSelect,
 }: CategorySelectorProps) {
-  const [cats, setCats] = useState<DisplayCategory[]>(
-    DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-  );
-
-  useEffect(() => {
-    fetchCategories()
-      .then((apiCats: Category[]) => {
-        // Prefer API categories, but always show defaults if API empty
-        if (!apiCats.length) return;
-
-        const defaultsBySlug = Object.fromEntries(
-          DEFAULT_CATEGORIES.map((d) => [d.slug, d]),
-        );
-
-        // Merge: use API name/slug, fall back to default images for known 3
-        const merged: DisplayCategory[] = apiCats.map((c) => {
-          const def = defaultsBySlug[c.slug];
-          return {
-            id: c.id,
-            slug: c.slug,
-            title: c.name,
-            description: def?.description ?? `Shop ${c.name}`,
-            image:
-              def?.image ??
-              "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80",
-            badge: def?.badge ?? "Shop",
-          };
-        });
-
-        setCats(merged);
-      })
-      .catch(() => {
-        // keep DEFAULT_CATEGORIES
-      });
-  }, []);
+  const cats: DisplayCategory[] = [
+    { slug: "lubricants", title: "Lubricants", description: "Browse Oltimo automotive and industrial lubricants.", image: "/oltimo/automotive.webp", badge: "Browse products" },
+    { slug: "batteries", title: "Batteries", description: "Ask about options for your vehicle or application.", image: "/showcase/battery.webp", badge: "Illustrative · enquire" },
+    { slug: "tyres", title: "Tyres", description: "Share your vehicle and tyre size requirements.", image: "/showcase/tyre.webp", badge: "Illustrative · enquire" },
+  ];
 
   return (
     <section id="categories" className="scroll-mt-20 py-16 md:py-20">
@@ -68,7 +35,7 @@ export default function CategorySelector({
             Select Category to Purchase
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Batteries, Lubricants and Tyres — more may appear if added by admin.
+            Choose Lubricants, Batteries or Tyres to see that category.
           </p>
         </div>
 
@@ -76,10 +43,11 @@ export default function CategorySelector({
           {cats.map((category) => {
             const isSelected = selected === category.slug;
             return (
-              <div
+              <button
+                type="button"
                 key={category.slug}
                 onClick={() => onSelect(category.slug)}
-                className={`cat-card group relative cursor-pointer rounded-2xl overflow-hidden bg-white border transition-[box-shadow,border-color] duration-200 ${isSelected ? "is-selected " : ""}${
+                className={`cat-card group relative cursor-pointer rounded-2xl overflow-hidden bg-white border text-left transition-[border-color,transform] duration-200 hover:-translate-y-1 ${isSelected ? "is-selected " : ""}${
                   isSelected
                     ? "border-amber-500 shadow-xl shadow-amber-100 ring-2 ring-amber-500 ring-offset-2"
                     : "border-gray-200 hover:border-amber-300 hover:shadow-xl"
@@ -90,7 +58,7 @@ export default function CategorySelector({
                     src={category.image}
                     alt={category.title}
                     fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-contain p-4 transition-transform duration-250 group-hover:scale-105"
                     sizes="(max-width: 768px) 100vw, 33vw"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
@@ -127,18 +95,17 @@ export default function CategorySelector({
                   <p className="text-sm text-gray-600 leading-relaxed mb-5">
                     {category.description}
                   </p>
-                  <button
-                    type="button"
+                  <span
                     className={`w-full py-2.5 rounded-xl font-semibold text-sm transition-all ${
                       isSelected
                         ? "bg-amber-500 text-white"
                         : "bg-gray-100 text-gray-700 group-hover:bg-amber-500 group-hover:text-white"
                     }`}
                   >
-                    {isSelected ? "Selected ✓" : "Select Category"}
-                  </button>
+                    {isSelected ? "Selected ✓" : "Explore category"}
+                  </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

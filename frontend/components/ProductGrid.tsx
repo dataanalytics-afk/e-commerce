@@ -103,7 +103,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
     let list = products;
     if (selectedSlug) {
       const catId = slugToId.get(selectedSlug);
-      if (catId) list = list.filter((p) => p.categoryId === catId);
+      list = catId ? list.filter((p) => p.categoryId === catId) : [];
     }
     if (activeSub) {
       list = list.filter((p) => p.subcategoryId === activeSub);
@@ -132,8 +132,10 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
 
   const options = useMemo(() => {
     const unique = (values: (string | null | undefined)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))].sort();
-    return { brands: unique(products.map((p) => p.brand)), grades: unique(products.map((p) => p.grade)), capacities: unique(products.map((p) => p.capacity)), sizes: unique(products.map((p) => p.size)) };
-  }, [products]);
+    const categoryId = selectedSlug ? slugToId.get(selectedSlug) : null;
+    const scoped = selectedSlug ? products.filter((p) => p.categoryId === categoryId) : products;
+    return { brands: unique(scoped.map((p) => p.brand)), grades: unique(scoped.map((p) => p.grade)), capacities: unique(scoped.map((p) => p.capacity)), sizes: unique(scoped.map((p) => p.size)) };
+  }, [products, selectedSlug, slugToId]);
   const suggestions = useMemo(() => search.trim().length < 2 ? [] : products.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())).slice(0, 8), [products, search]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / 12));
   const activePage = Math.min(page, pageCount);
@@ -213,13 +215,16 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           <datalist id="product-search-suggestions">{suggestions.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         </div>
 
-        <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <details className="catalog-filters group mb-8 rounded-2xl border border-[var(--border)] p-4 lg:border-0 lg:p-0">
+          <summary className="min-h-11 cursor-pointer font-semibold lg:hidden">Filters and sort</summary>
+          <div className="catalog-filter-panel mt-4 hidden gap-3 group-open:grid sm:grid-cols-2 lg:mt-0 lg:!grid lg:grid-cols-4">
           {([ ["Brand", brand, options.brands, setBrand], ["Grade", grade, options.grades, setGrade], ["Capacity", capacity, options.capacities, setCapacity], ["Size", size, options.sizes, setSize] ] as const).map(([label, value, values, setter]) => <label key={label} className="text-sm font-medium">{label}<select value={value} onChange={(e) => changeFilter(setter)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="">All {label.toLowerCase()}s</option>{values.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>)}
           <label className="text-sm font-medium">Min price (₹)<input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(e) => changeFilter(setMinPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
           <label className="text-sm font-medium">Max price (₹)<input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(e) => changeFilter(setMaxPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
           <label className="text-sm font-medium">Sort by<select value={sort} onChange={(e) => changeFilter(setSort)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="name">Name</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
           <div className="flex items-end"><button type="button" onClick={() => { setSearch(""); setBrand(""); setGrade(""); setCapacity(""); setSize(""); setMinPrice(""); setMaxPrice(""); setSort("name"); setPage(1); }} className="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-semibold">Clear filters</button></div>
-        </div>
+          </div>
+        </details>
 
         {visibleSubs.length > 0 && (
           <div className="mb-8 flex flex-wrap justify-center gap-2">
@@ -249,7 +254,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
           <ProductGridSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center text-gray-400 py-12">
-            No products match your filters.
+            {selectedSlug && !slugToId.has(selectedSlug) ? "No live products are listed in this category yet. Contact Oltimo for availability." : "No products match your filters."}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

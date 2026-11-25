@@ -14,7 +14,7 @@ export default function ShopPage() {
       <PageBanner
         eyebrow="Shop"
         title="Everything your machines run on"
-        intro="Pick a category, choose a pack size and order online. Stock shown is live; delivery across India."
+        intro="Pick Lubricants, Batteries or Tyres. Shop listed products or ask Oltimo about availability."
       />
       <ShopView />
     </SiteShell>

@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@media (max-width: 1023px) {
+  .catalog-filters[open] { position: fixed; inset: 0; z-index: 80; margin: 0; padding: 0; border: 0; border-radius: 0; background: #000a; }
+  .catalog-filters[open] > summary { position: absolute; inset: 0; padding: 24px; color: #fff; list-style: none; }
+  .catalog-filters[open] > summary::after { content: " · tap to close"; font-weight: 400; }
+  .catalog-filters[open] > .catalog-filter-panel { position: absolute; right: 0; bottom: 0; left: 0; z-index: 1; max-height: min(80vh, 720px); margin: 0; overflow-y: auto; border-radius: 20px 20px 0 0; background: var(--card); padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
+}
+
 :root {
   color-scheme: light;
   --brand-primary: #202020;
