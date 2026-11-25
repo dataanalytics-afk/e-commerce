@@ -10,7 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Ping backend health endpoint
+      - name: Check backend database readiness
+        env:
+          READY_URL: ${{ vars.BACKEND_READY_URL }}
         run: |
+          URL="${READY_URL:-https://e-commerce-i9co.onrender.com/api/v1/ready}"
           curl --fail --silent --show-error --max-time 30 \
-            "https://e-commerce-i9co.onrender.com/api/v1/health"
+            "$URL"

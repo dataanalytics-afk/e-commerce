@@ -15,6 +15,7 @@ npm run dev                  # http://localhost:3000
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+SITE_URL=http://localhost:3000
 ```
 
 ## Accounts
@@ -38,3 +39,6 @@ Customers sign up on `/signup`. The first admin comes from the backend seed
   stock goes back. Admins can change any status (cancel returns stock,
   re-opening takes it again).
 - Inactive products are hidden from visitors but visible to admins.
+- The sitemap is generated on request and includes active API products when the backend is reachable.
+
+For production settings and release checks, see [DEPLOYMENT.md](../DEPLOYMENT.md).

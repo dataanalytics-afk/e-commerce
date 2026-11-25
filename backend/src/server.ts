@@ -3,6 +3,7 @@ import { env } from "./config/env.js";
 import { startMisScheduler, stopMisScheduler } from "./modules/mis/jobs.service.js";
 import { processOrderNotifications } from "./modules/orders/notifications.service.js";
 import { expireUnpaidOnlineOrders } from "./modules/orders/orders.service.js";
+import { pool } from "./config/database.js";
 
 
  
@@ -58,12 +59,14 @@ function gracefulShutdown(signal: string) {
     clearInterval(expiryTimer);
 
     server.close((error) => {
-        console.error("Error while closing the server:", error);
-        process.exitCode = 1;
-        return;
-    })
-
-    process.exitCode = 0;
+        if (error) console.error("Error while closing the server:", error);
+        void pool.end().then(() => {
+            process.exitCode = error ? 1 : 0;
+        }).catch((dbError) => {
+            console.error("Error while closing the database pool:", dbError);
+            process.exitCode = 1;
+        });
+    });
 }
 
 

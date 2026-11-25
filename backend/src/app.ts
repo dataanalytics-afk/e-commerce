@@ -21,6 +21,8 @@ import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
 import { razorpayWebhookController } from "./modules/orders/payments.controller.js";
 import { adminAuditMiddleware } from "./middlewares/admin-audit.middleware.js";
 import commerceAdminRoutes from "./modules/admin/commerce.routes.js";
+import { pool } from "./config/database.js";
+import { logger } from "./config/logger.js";
 
 export const app = express();
 
@@ -49,11 +51,23 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(adminAuditMiddleware);
 
 app.get("/api/v1/health", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   res.status(200).json({
     success: true,
     message: "E-commerce API is running",
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get("/api/v1/ready", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await pool.query("SELECT 1");
+    res.status(200).json({ success: true, status: "ready" });
+  } catch (error) {
+    logger.error(`[readiness] database check failed: ${error instanceof Error ? error.message : "unknown"}`);
+    res.status(503).json({ success: false, status: "unavailable" });
+  }
 });
 
 app.use("/api/v1/auth", authRoutes);
