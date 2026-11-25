@@ -1,5 +1,6 @@
 import {
   integer,
+  boolean,
   pgEnum,
   pgTable,
   text,
@@ -24,6 +25,12 @@ export const orders = pgTable("orders", {
   userId: uuid("user_id")
     .references(() => users.id, { onDelete: "restrict" }),
   status: orderStatusEnum("status").notNull().default("pending"),
+  paymentMethod: varchar("payment_method", { length: 16 }).notNull().default("manual"),
+  paymentStatus: varchar("payment_status", { length: 16 }).notNull().default("pending"),
+  razorpayOrderId: varchar("razorpay_order_id", { length: 100 }),
+  razorpayPaymentId: varchar("razorpay_payment_id", { length: 100 }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
   /** Total in paise */
   total: integer("total").notNull(),
   shippingName: varchar("shipping_name", { length: 200 }).notNull(),
@@ -32,6 +39,11 @@ export const orders = pgTable("orders", {
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const razorpayWebhookEvents = pgTable("razorpay_webhook_events", {
+  eventId: varchar("event_id", { length: 100 }).primaryKey(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const orderItems = pgTable("order_items", {
@@ -47,6 +59,8 @@ export const orderItems = pgTable("order_items", {
   }),
   /** Snapshots so history stays correct if product changes */
   productName: varchar("product_name", { length: 200 }).notNull(),
+  hsnCode: varchar("hsn_code", { length: 12 }),
+  gstRate: integer("gst_rate"),
   variantName: varchar("variant_name", { length: 200 }).notNull(),
   unitPrice: integer("unit_price").notNull(), // paise
   quantity: integer("quantity").notNull(),

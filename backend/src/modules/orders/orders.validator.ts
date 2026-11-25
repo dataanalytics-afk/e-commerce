@@ -5,6 +5,8 @@ export const createOrderSchema = z.object({
   shippingPhone: z.string().min(8).max(20),
   shippingAddress: z.string().min(10).max(1000),
   notes: z.string().max(1000).optional(),
+  paymentMethod: z.enum(["cod", "online"]).default("cod"),
+  whatsappOptIn: z.boolean().default(false),
   items: z
     .array(
       z.object({
@@ -17,6 +19,7 @@ export const createOrderSchema = z.object({
 
 export const createGuestOrderSchema = createOrderSchema.extend({
   email: z.email().max(200),
+  paymentMethod: z.literal("cod").default("cod"),
 });
 
 export const updateOrderStatusSchema = z.object({

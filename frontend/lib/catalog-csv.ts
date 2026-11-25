@@ -30,4 +30,4 @@ export function parseCsv(input: string): Record<string, string>[] {
   });
 }
 
-export const PRODUCT_CSV_TEMPLATE = "name,slug,category,description,sku,brand,grade,capacity,size,price_inr,stock,variant_name,specs_json\n";
+export const PRODUCT_CSV_TEMPLATE = "name,slug,category,description,sku,brand,grade,capacity,size,hsn_code,gst_rate,price_inr,stock,variant_name,specs_json\n";

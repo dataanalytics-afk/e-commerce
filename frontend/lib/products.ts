@@ -48,6 +48,8 @@ export type Product = {
   subcategoryId?: string | null;
   description: string;
   sku?: string | null;
+  hsnCode?: string | null;
+  gstRate?: number | null;
   brand?: string | null;
   grade?: string | null;
   capacity?: string | null;
@@ -84,6 +86,8 @@ export type ProductFormInput = {
   subcategoryId?: string | null;
   description: string;
   sku?: string | null;
+  hsnCode?: string | null;
+  gstRate?: number | null;
   brand?: string | null;
   grade?: string | null;
   capacity?: string | null;

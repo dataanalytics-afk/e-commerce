@@ -159,6 +159,12 @@ export default function ProductFormModal({
             onChange={(descriptionBlocks) => onChange({ descriptionBlocks })}
           />
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-medium text-gray-700">HSN code<input value={form.hsnCode} onChange={e => onChange({ hsnCode: e.target.value.replace(/\D/g, "").slice(0, 12) })} inputMode="numeric" minLength={4} maxLength={12} placeholder="4 to 12 digits" className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+            <label className="text-sm font-medium text-gray-700">GST rate (%)<input type="number" min="0" max="100" step="1" value={form.gstRate} onChange={e => onChange({ gstRate: e.target.value })} placeholder="e.g. 18" className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2" /></label>
+          </div>
+          <p className="text-xs text-gray-500">Both fields must be verified before customers can place an order. Enter tax inclusive prices.</p>
+
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input
               type="checkbox"

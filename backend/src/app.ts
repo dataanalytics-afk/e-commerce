@@ -18,6 +18,7 @@ import subcategoryRoutes from "./modules/subcategories/subcategories.routes.js";
 import misRoutes from "./modules/mis/mis.routes.js";
 import salesRoutes from "./modules/sales/sales.routes.js";
 import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
+import { razorpayWebhookController } from "./modules/orders/payments.controller.js";
 
 export const app = express();
 
@@ -37,6 +38,9 @@ app.use(
 );
 
 app.use(httpLogger);
+
+// Razorpay signs exact request bytes. Mount before JSON parsing.
+app.post("/api/v1/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "256kb" }), razorpayWebhookController);
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));

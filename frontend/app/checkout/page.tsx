@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 import GuestCheckout from "@/components/GuestCheckout";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
-import { placeOrder } from "@/lib/orders";
+import { placeOrder, checkDelivery, fetchCheckoutConfig } from "@/lib/orders";
 import { toRupees } from "@/lib/products";
 import { ApiError } from "@/lib/api";
 import { useToast } from "@/lib/toast";
@@ -42,6 +42,12 @@ export default function CheckoutPage() {
   const [state, setState] = useState("");
   const [pincode, setPincode] = useState("");
   const [notes, setNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">("cod");
+  const [onlineAvailable, setOnlineAvailable] = useState(false);
+  const [shippingIncluded, setShippingIncluded] = useState(false);
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
+  const [deliveryMessage, setDeliveryMessage] = useState("");
+  const [checkingDelivery, setCheckingDelivery] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +74,8 @@ export default function CheckoutPage() {
       setLoadingAddr(false);
     }
   }, [user]);
+
+  useEffect(() => { void fetchCheckoutConfig().then(config => { setOnlineAvailable(config.onlineAvailable); setShippingIncluded(config.shippingIncluded); }).catch(() => setOnlineAvailable(false)); }, []);
 
   useEffect(() => {
     if (!isLoading) void Promise.resolve().then(loadAddresses);
@@ -162,6 +170,8 @@ export default function CheckoutPage() {
     setFieldErrors([]);
     try {
       const order = await placeOrder({
+        paymentMethod,
+        whatsappOptIn,
         shippingName: selected.fullName,
         shippingPhone: selected.phone,
         shippingAddress: formatAddress(selected),
@@ -172,7 +182,7 @@ export default function CheckoutPage() {
         })),
       });
       clear();
-      success("Order placed successfully!");
+      success(paymentMethod === "online" ? "Order created. Complete payment on the order page." : "Order placed successfully!");
       router.push(`/orders/${order.id}`);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -188,6 +198,19 @@ export default function CheckoutPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const onCheckDelivery = async () => {
+    if (!selected?.pincode) return;
+    setCheckingDelivery(true);
+    setDeliveryMessage("");
+    try {
+      const result = await checkDelivery(selected.pincode, paymentMethod === "cod");
+      setDeliveryMessage(result.serviceable
+        ? `Delivery appears available via ${result.couriers.length} courier option(s). Final charge and time are confirmed before dispatch.`
+        : "No courier is currently available for this PIN and payment method.");
+    } catch (cause) { setDeliveryMessage(errorMessage(cause, "Could not check delivery right now.")); }
+    finally { setCheckingDelivery(false); }
   };
 
   if (isLoading || (user && loadingAddr)) {
@@ -501,13 +524,13 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Delivery</span>
-                    <span className="font-medium">To be confirmed</span>
+                    <span className="font-medium">{shippingIncluded ? "Included" : "Confirmed before dispatch"}</span>
                   </div>
                   <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
                     <span>Items subtotal</span>
                     <span>₹{toRupees(totalPaise).toLocaleString()}</span>
                   </div>
-                  <p className="text-xs text-gray-500">Shipping and payment details will be confirmed separately. This order is not paid yet.</p>
+                  <p className="text-xs text-gray-500">{paymentMethod === "online" ? "Delivery is included in the item price. Pay on the order page within 30 minutes or the unpaid order will expire." : shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Availability and any delivery charge are confirmed before dispatch."}</p>
                 </div>
                 <input
                   value={notes}
@@ -515,6 +538,13 @@ export default function CheckoutPage() {
                   placeholder="Order notes (optional)"
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm"
                 />
+                <fieldset className="space-y-2 text-sm">
+                  <legend className="font-semibold">Payment method</legend>
+                  <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /> Cash on delivery</label>
+                  <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" checked={paymentMethod === "online"} disabled={!onlineAvailable} onChange={() => setPaymentMethod("online")} /> Pay online with Razorpay {onlineAvailable ? "(delivery included)" : "(currently unavailable)"}</label>
+                </fieldset>
+                <label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" checked={whatsappOptIn} onChange={e => setWhatsappOptIn(e.target.checked)} /> Send order updates to my phone on WhatsApp when available</label>
+                {selected?.pincode && <div className="text-xs"><button type="button" onClick={onCheckDelivery} disabled={checkingDelivery} className="font-semibold text-amber-700 underline disabled:opacity-50">{checkingDelivery ? "Checking delivery…" : "Check delivery availability"}</button>{deliveryMessage && <p className="mt-1 text-gray-600">{deliveryMessage}</p>}</div>}
                 {error && (
                   <div className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
                     {error}

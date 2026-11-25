@@ -56,6 +56,29 @@ const envSchema = z.object({
   /** Brevo transactional email API key. Takes priority over SMTP when set. */
   BREVO_API_KEY: z.string().default(""),
 
+  // Storefront providers. Empty values keep their endpoints unavailable.
+  RAZORPAY_KEY_ID: z.string().default(""),
+  RAZORPAY_KEY_SECRET: z.string().default(""),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
+  SHIPPING_INCLUDED_IN_PRICES: boolFromEnv,
+  SHIPROCKET_EMAIL: z.string().default(""),
+  SHIPROCKET_PASSWORD: z.string().default(""),
+  SHIPPING_ORIGIN_PIN: z.string().default(""),
+  SHIPROCKET_PICKUP_LOCATION: z.string().default(""),
+  SHIPPING_DEFAULT_WEIGHT_KG: z.coerce.number().positive().default(1),
+  GST_SELLER_NAME: z.string().default(""),
+  GST_SELLER_ADDRESS: z.string().default(""),
+  GST_SELLER_GSTIN: z.string().default(""),
+  GST_SELLER_STATE_CODE: z.string().default(""),
+  GST_SELLER_STATE_NAME: z.string().default(""),
+  GST_SIGNATORY_NAME: z.string().default(""),
+  GST_SIGNATURE_IMAGE_BASE64: z.string().default(""),
+  WHATSAPP_ACCESS_TOKEN: z.string().default(""),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().default(""),
+  WHATSAPP_GRAPH_VERSION: z.string().default(""),
+  WHATSAPP_ORDER_TEMPLATE: z.string().default(""),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().default("en_US"),
+
   // ── Google Sheets (read-only sources: Mittal Sales, Industrial Ajay) ──
   /** Service account email, e.g. crm-reader@project.iam.gserviceaccount.com */
   GOOGLE_SA_EMAIL: z.string().default(""),

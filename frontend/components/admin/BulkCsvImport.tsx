@@ -30,6 +30,8 @@ export default function BulkCsvImport({ categories, products, onImported }: Prop
       if (!categoryMap.has(row.category?.toLowerCase() || "")) errors.push("category");
       if (!row.description || row.description.length < 10) errors.push("description");
       if (!sku) errors.push("SKU");
+      if (!/^\d{4,12}$/.test(row.hsn_code || "")) errors.push("HSN code");
+      if (row.gst_rate === undefined || row.gst_rate === "" || !Number.isInteger(Number(row.gst_rate)) || Number(row.gst_rate) < 0 || Number(row.gst_rate) > 100) errors.push("GST rate");
       if (!Number.isFinite(price) || price <= 0) errors.push("INR price");
       if (row.stock === undefined || row.stock === "" || !Number.isInteger(stock) || stock < 0) errors.push("stock");
       if (existingSlugs.has(slug) || seenSlugs.has(slug)) errors.push("duplicate slug");
@@ -62,6 +64,7 @@ export default function BulkCsvImport({ categories, products, onImported }: Prop
       const payload: ProductFormInput = {
         name: row.name, slug: item.slug, categoryId: categoryMap.get(row.category.toLowerCase())!,
         description: row.description, sku: item.sku, brand: row.brand || null,
+        hsnCode: row.hsn_code, gstRate: Number(row.gst_rate),
         grade: row.grade || null, capacity: row.capacity || null, size: row.size || null,
         specs: row.specs_json ? JSON.parse(row.specs_json) : {}, isActive: true,
         variants: [{ name: row.variant_name || row.capacity || "Standard", price: toPaise(item.price), stock: item.stock }],

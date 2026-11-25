@@ -27,6 +27,8 @@ export type FormState = {
   categoryId: string;
   subcategoryId: string;
   description: string;
+  hsnCode: string;
+  gstRate: string;
   descriptionBlocks: BlockForm[];
   isActive: boolean;
   media: MediaItem[];
@@ -46,6 +48,8 @@ export const emptyForm = (): FormState => ({
   categoryId: "",
   subcategoryId: "",
   description: "",
+  hsnCode: "",
+  gstRate: "",
   descriptionBlocks: [],
   isActive: true,
   media: [],

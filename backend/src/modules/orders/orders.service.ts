@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "../../config/database.js";
 import { productVariants } from "../products/product-variants.schema.js";
 import { products } from "../products/products.schema.js";
@@ -8,6 +8,9 @@ import { guestOrderAccess } from "./guest-order-access.schema.js";
 import { createHash } from "node:crypto";
 import { isStockReserved } from "./orders.stock.js";
 import type { CreateOrderInput, UpdateOrderStatusInput } from "./orders.validator.js";
+import { env } from "../../config/env.js";
+import { orderNotifications } from "./notifications.schema.js";
+import { checkServiceability } from "./shipping.service.js";
 
 export class OrderError extends Error {
   constructor(
@@ -27,6 +30,14 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * them into processing, so anonymous requests cannot hold inventory.
  */
 export async function createOrder(userId: string | null, input: CreateOrderInput, guest?: { email: string; token: string }) {
+  if (input.paymentMethod === "online" && (!userId || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET || !env.RAZORPAY_WEBHOOK_SECRET || !env.SHIPPING_INCLUDED_IN_PRICES)) {
+    throw new OrderError("Online payment is unavailable. Please select cash on delivery.", 503);
+  }
+  if (env.SHIPPING_INCLUDED_IN_PRICES) {
+    const pin = input.shippingAddress.match(/([1-9]\d{5})\s*$/)?.[1];
+    if (!pin) throw new OrderError("A valid delivery PIN is required", 400);
+    if (!(await checkServiceability(pin, input.paymentMethod === "cod")).serviceable) throw new OrderError("Delivery is unavailable at this PIN and payment method", 409);
+  }
   // the same variant twice in one cart counts as one line
   const qtyByVariant = new Map<string, number>();
   for (const i of input.items) qtyByVariant.set(i.variantId, (qtyByVariant.get(i.variantId) ?? 0) + i.quantity);
@@ -45,6 +56,7 @@ export async function createOrder(userId: string | null, input: CreateOrderInput
       const row = byId.get(variantId);
       if (!row) throw new OrderError("An item in your cart no longer exists. Please refresh your cart.", 400);
       if (!row.product.isActive) throw new OrderError(`"${row.product.name}" is no longer available`, 400);
+      if (!row.product.hsnCode || row.product.gstRate === null) throw new OrderError(`"${row.product.name}" needs HSN and GST rate before checkout`, 409);
 
       if (guest) {
         if (row.variant.stock < quantity) throw new OrderError(`Only ${row.variant.stock} left of "${row.product.name} (${row.variant.name})". Please lower the quantity.`, 409);
@@ -61,6 +73,8 @@ export async function createOrder(userId: string | null, input: CreateOrderInput
         productId: row.product.id,
         variantId,
         productName: row.product.name,
+        hsnCode: row.product.hsnCode,
+        gstRate: row.product.gstRate,
         variantName: row.variant.name,
         unitPrice: row.variant.price,
         quantity,
@@ -78,6 +92,8 @@ export async function createOrder(userId: string | null, input: CreateOrderInput
         shippingAddress: input.shippingAddress,
         notes: input.notes ?? null,
         status: "pending",
+        paymentMethod: input.paymentMethod,
+        whatsappOptIn: input.whatsappOptIn,
       })
       .returning();
     const items = await tx
@@ -86,6 +102,7 @@ export async function createOrder(userId: string | null, input: CreateOrderInput
       .returning();
 
     if (guest) await tx.insert(guestOrderAccess).values({ orderId: order.id, email: guest.email, tokenHash: createHash("sha256").update(guest.token).digest("hex") });
+    await tx.insert(orderNotifications).values([{ orderId: order.id, eventKey: "placed", channel: "email" }, ...(input.whatsappOptIn ? [{ orderId: order.id, eventKey: "placed", channel: "whatsapp" }] : [])]);
 
     return { ...order, items };
   });
@@ -141,6 +158,12 @@ async function setStatus(id: string, next: Order["status"]) {
     const [cur] = await tx.select().from(orders).where(eq(orders.id, id)).limit(1).for("update");
     if (!cur) throw new OrderError("Order not found", 404);
     if (cur.status === next) return cur;
+    if (next === "cancelled" && ["paid", "refund_required"].includes(cur.paymentStatus)) {
+      throw new OrderError("A paid order needs a refund review before cancellation.", 409);
+    }
+    if (cur.paymentMethod === "online" && cur.paymentStatus !== "paid" && next !== "cancelled") {
+      throw new OrderError("This order must be paid before processing or dispatch.", 409);
+    }
 
     const wasReserved = isStockReserved(cur);
     const willReserve = isStockReserved({ userId: cur.userId, status: next });
@@ -148,6 +171,7 @@ async function setStatus(id: string, next: Order["status"]) {
     else if (!wasReserved && willReserve) await moveStock(tx, id, "take");
 
     const [row] = await tx.update(orders).set({ status: next, updatedAt: new Date() }).where(eq(orders.id, id)).returning();
+    await tx.insert(orderNotifications).values([{ orderId: id, eventKey: next, channel: "email" }, ...(cur.whatsappOptIn ? [{ orderId: id, eventKey: next, channel: "whatsapp" }] : [])]).onConflictDoNothing();
     return row;
   });
 }
@@ -167,4 +191,19 @@ export async function cancelMyOrder(id: string, userId: string) {
   }
   await setStatus(id, "cancelled");
   return findOrderById(id);
+}
+
+/** Release stock from abandoned online checkouts after the payment window. */
+export async function expireUnpaidOnlineOrders() {
+  const cutoff = new Date(Date.now() - 30 * 60_000);
+  const stale = await db.select({ id: orders.id }).from(orders).where(and(
+    eq(orders.paymentMethod, "online"), eq(orders.paymentStatus, "pending"),
+    eq(orders.status, "pending"), lt(orders.createdAt, cutoff),
+  )).limit(100);
+  for (const row of stale) {
+    try { await setStatus(row.id, "cancelled"); }
+    catch (error) {
+      if (!(error instanceof OrderError && error.statusCode === 409)) throw error;
+    }
+  }
 }

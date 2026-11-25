@@ -1,4 +1,4 @@
-import { index, uniqueIndex, pgTable, uuid, varchar, text, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { index, uniqueIndex, pgTable, uuid, varchar, text, boolean, timestamp, jsonb, integer } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { categories } from "../categories/categories.schema.js";
 import { subcategories } from "../subcategories/subcategories.schema.js";
@@ -16,6 +16,8 @@ export const products = pgTable("products", {
     }),
     description: text("description").notNull(),
     sku: varchar("sku", { length: 100 }),
+    hsnCode: varchar("hsn_code", { length: 12 }),
+    gstRate: integer("gst_rate"),
     brand: varchar("brand", { length: 100 }),
     grade: varchar("grade", { length: 100 }),
     capacity: varchar("capacity", { length: 100 }),
