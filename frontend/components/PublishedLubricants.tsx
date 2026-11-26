@@ -3,25 +3,34 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { oldSiteProducts } from "@/lib/old-site-catalog";
+export type PublishedProductCard = {
+  sourceId: number;
+  slug: string;
+  name: string;
+  summary: string;
+  grade: string | null;
+  capacity: string | null;
+  imageLocal: string | null;
+  searchText: string;
+};
 
 const field = "min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--foreground)]";
 
-export default function PublishedLubricants() {
+export default function PublishedLubricants({ products }: { products: PublishedProductCard[] }) {
   const [search, setSearch] = useState("");
   const [grade, setGrade] = useState("");
   const [capacity, setCapacity] = useState("");
   const [sort, setSort] = useState("name");
   const [page, setPage] = useState(1);
-  const grades = useMemo(() => [...new Set(oldSiteProducts.map(p => p.grade).filter((v): v is string => Boolean(v)))].sort(), []);
-  const capacities = useMemo(() => [...new Set(oldSiteProducts.map(p => p.capacity).filter((v): v is string => Boolean(v)))].sort(), []);
+  const grades = useMemo(() => [...new Set(products.map(p => p.grade).filter((v): v is string => Boolean(v)))].sort(), [products]);
+  const capacities = useMemo(() => [...new Set(products.map(p => p.capacity).filter((v): v is string => Boolean(v)))].sort(), [products]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = oldSiteProducts.filter(p =>
-      (!q || [p.name, p.summary, p.grade, p.capacity, p.specs.Type, p.specs.Application].some(value => value?.toLowerCase().includes(q))) &&
+    const list = products.filter(p =>
+      (!q || p.searchText.includes(q)) &&
       (!grade || p.grade === grade) && (!capacity || p.capacity === capacity));
     return list.sort((a, b) => sort === "source" ? b.sourceId - a.sourceId : a.name.localeCompare(b.name));
-  }, [search, grade, capacity, sort]);
+  }, [products, search, grade, capacity, sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / 12));
   const currentPage = Math.min(page, pages);
   const visible = filtered.slice((currentPage - 1) * 12, currentPage * 12);

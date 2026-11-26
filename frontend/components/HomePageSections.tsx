@@ -1,6 +1,6 @@
 ﻿import Image from "next/image";
 import Link from "next/link";
-import ProductGrid from "@/components/ProductGrid";
+import DeferredProductGrid from "@/components/DeferredProductGrid";
 import EnquiryForm from "@/components/EnquiryForm";
 import { safeJsonLd } from "@/lib/seo";
 
@@ -58,7 +58,7 @@ export default function HomePageSections() {
 
     <section id="why-oltimo" className="bg-[#202020] py-16 text-[#faf8f4] md:py-24"><div className={wrap}><Heading eyebrow="Why Oltimo" title="A quality first approach" text="Oltimo describes these priorities on its current company site." /><div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{advantages.map(([name, detail]) => <div key={name} className="rounded-2xl border border-white/25 p-6"><h3 className="text-lg font-bold text-[#ffad6b]">{name}</h3><p className="mt-3 text-sm leading-6">{detail}</p></div>)}</div></div></section>
 
-    <section id="featured" className="py-16 md:py-24"><div className={wrap}><Heading eyebrow="Shop the catalogue" title="Explore Oltimo products" text="See products currently listed in the store. Ask our team if you need a grade, size or quantity that is not shown." /></div><ProductGrid /></section>
+    <section id="featured" className="py-16 md:py-24"><div className={wrap}><Heading eyebrow="Shop the catalogue" title="Explore Oltimo products" text="See products currently listed in the store. Ask our team if you need a grade, size or quantity that is not shown." /></div><DeferredProductGrid /></section>
 
     <section id="certifications" className="bg-[var(--surface-raised)] py-16 md:py-24"><div className={wrap}><Heading eyebrow="Quality & compliance" title="Credentials displayed by Oltimo" text="The existing site lists these certifications and approvals. Ask the team for current certificates and scope." /><div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{credentials.map((name) => <div key={name} className="rounded-xl border border-[var(--border)] p-5"><span className="text-lg font-bold text-[var(--accent)]">{name}</span></div>)}</div></div></section>
 

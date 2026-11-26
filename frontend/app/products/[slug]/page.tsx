@@ -28,6 +28,7 @@ export default async function ProductPage({ params }: Props) {
   const firstPrice = product?.variants?.filter(v => v.stock > 0).map(v => v.price).sort((a, b) => a - b)[0];
   return <>
     {product && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({ "@context": "https://schema.org", "@type": "Product", name: product.name, description: product.description, sku: product.sku || undefined, brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined, image: product.media?.filter(item => item.resourceType === "image").map(item => item.url), url: absoluteUrl(`/products/${slug}`), ...(firstPrice !== undefined ? { offers: { "@type": "Offer", priceCurrency: "INR", price: (firstPrice / 100).toFixed(2), availability: "https://schema.org/InStock" } } : {}) }) }} />}
+    {product && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") }, { "@type": "ListItem", position: 2, name: "Shop", item: absoluteUrl("/shop") }, { "@type": "ListItem", position: 3, name: product.name, item: absoluteUrl(`/products/${slug}`) }] }) }} />}
     <ProductDetailClient initialProduct={product} />
   </>;
 }

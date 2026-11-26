@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MobileCartBar from "@/components/MobileCartBar";
-import MotionLayer from "@/components/MotionLayer";
 
 /** Header, footer, mobile cart bar and page motion — shared by every public page */
 export default function SiteShell({ children }: { children: ReactNode }) {
@@ -14,7 +13,6 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <main id="main-content" tabIndex={-1} className="flex-1 pb-20 lg:pb-0">{children}</main>
       <Footer />
       <MobileCartBar />
-      <MotionLayer />
     </div>
   );
 }
