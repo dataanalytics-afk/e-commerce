@@ -20,7 +20,7 @@ export default function DescriptionBlocks({ blocks, className = "" }: Props) {
             const Tag = block.level === 3 ? "h3" : block.level === 4 ? "h4" : "h2";
             const size =
               Tag === "h2"
-                ? "text-xl md:text-2xl font-bold text-gray-900 pt-2"
+                ? "text-xl md:text-2xl font-extrabold pt-2"
                 : Tag === "h3"
                   ? "text-lg font-semibold text-gray-900 pt-1"
                   : "text-base font-semibold text-gray-800";

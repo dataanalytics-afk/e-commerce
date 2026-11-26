@@ -51,7 +51,7 @@ export default function PackSizePicker({
 
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-gray-700">Choose a pack size</legend>
+      <legend className="mb-3 text-sm font-bold">Choose a pack size</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {variants.map((v, i) => {
           const oos = v.stock < 1;
@@ -66,18 +66,18 @@ export default function PackSizePicker({
               role="radio"
               aria-checked={selected}
               onClick={() => onChange(v.id!)}
-              className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-[border-color,background-color] duration-150 ${
-                selected ? "border-amber-500 bg-amber-50 ring-2 ring-amber-500/25" : "border-gray-200 bg-white hover:border-gray-300"
+              className={`flex min-h-16 items-center gap-3 rounded-2xl border-[1.5px] p-3 text-left transition-[border-color,background-color] duration-150 ${
+                selected ? "border-[#f88828] bg-[var(--accent-soft)] shadow-[0_0_0_3px_rgba(248,136,40,.15)]" : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--border-strong)]"
               } ${oos ? "opacity-60" : ""}`}
             >
-              <span className={selected ? "text-amber-600" : "text-gray-400"}>
+              <span className={selected ? "text-[#f88828]" : "text-[var(--muted)]"}>
                 {l !== null ? <CanIcon fill={Math.log10(l + 1) / maxLog} /> : ah !== null ? <BatteryIcon /> : <CanIcon fill={0.5} />}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-gray-900">{v.name}</span>
-                <span className="block text-xs text-gray-600">₹{toRupees(v.price).toLocaleString("en-IN")}</span>
+                <span className="block truncate text-sm font-bold">{v.name}</span>
+                <span className="block text-xs text-[var(--muted)]">₹{toRupees(v.price).toLocaleString("en-IN")}</span>
                 {pl !== null && (
-                  <span className={`block text-[11px] ${pl === best && variants.length > 1 ? "font-semibold text-emerald-700" : "text-gray-500"}`}>
+                  <span className={`block text-[11px] ${pl === best && variants.length > 1 ? "font-semibold text-[var(--success)]" : "text-[var(--muted)]"}`}>
                     ₹{Math.round(pl).toLocaleString("en-IN")}/L{pl === best && variants.length > 1 ? " · best value" : ""}
                   </span>
                 )}

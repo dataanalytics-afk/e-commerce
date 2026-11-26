@@ -60,13 +60,13 @@ export default function CustomerDashboard() {
   ).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background)]">
       <Header />
       <main id="main-content" tabIndex={-1} className="flex-1">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900">
                 Welcome, {displayName}
               </h1>
               <p className="text-gray-500 mt-1">{user.email}</p>
@@ -74,7 +74,7 @@ export default function CustomerDashboard() {
             <div className="flex gap-2">
               <Link
                 href="/checkout"
-                className="px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-medium hover:bg-amber-600"
+                className="px-4 py-2 rounded-full bg-amber-500 text-white text-sm font-medium hover:bg-amber-600"
               >
                 Cart ({count})
               </Link>
@@ -92,23 +92,23 @@ export default function CustomerDashboard() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="o-card border-gray-200 p-6 shadow-sm">
               <div className="text-sm text-gray-500 mb-1">Total Orders</div>
-              <div className="text-3xl font-bold text-gray-900">{orders.length}</div>
+              <div className="text-3xl font-extrabold text-gray-900">{orders.length}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="o-card border-gray-200 p-6 shadow-sm">
               <div className="text-sm text-gray-500 mb-1">Pending</div>
-              <div className="text-3xl font-bold text-amber-600">{pending}</div>
+              <div className="text-3xl font-extrabold text-amber-600">{pending}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="o-card border-gray-200 p-6 shadow-sm">
               <div className="text-sm text-gray-500 mb-1">Total Spent</div>
-              <div className="text-3xl font-bold text-gray-900">
+              <div className="text-3xl font-extrabold text-gray-900">
                 ₹{toRupees(totalSpent).toLocaleString()}
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="o-card overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
               <h2 className="font-semibold text-gray-900">Your orders</h2>
               <button
@@ -132,7 +132,7 @@ export default function CustomerDashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-[var(--border)]">
                 {orders.map((o) => (
                   <Link
                     key={o.id}
@@ -177,7 +177,7 @@ export default function CustomerDashboard() {
           <div className="mt-8">
             <Link
               href="/shop"
-              className="inline-flex px-5 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800"
+              className="inline-flex px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800"
             >
               Continue shopping
             </Link>

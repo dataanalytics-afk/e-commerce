@@ -80,11 +80,11 @@ export default function GuestCheckout() {
     <Header />
     <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Guest checkout</p><h1 className="mt-2 text-3xl font-bold">Place your order</h1></div>
+        <div><p className="text-xs font-bold uppercase tracking-widest text-amber-700">Guest checkout</p><h1 className="mt-2 text-3xl font-extrabold">Place your order</h1></div>
         <Link href="/login?next=/checkout" className="text-sm font-semibold text-amber-700 underline">Have an account? Log in</Link>
       </div>
       <form onSubmit={submit} className="grid gap-7 lg:grid-cols-[1.1fr_.9fr]">
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:bg-[#142238]">
+        <section className="o-card p-6 dark:bg-[var(--card)]">
           <h2 className="text-xl font-bold">Delivery details</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium">Full name<input required minLength={2} maxLength={200} autoComplete="name" value={name} onChange={e => setName(e.target.value)} className={input} /></label>
@@ -100,9 +100,9 @@ export default function GuestCheckout() {
           <label className="mt-5 block text-sm font-medium">Order notes (optional)<textarea maxLength={1000} rows={3} value={notes} onChange={e => setNotes(e.target.value)} className={`${input} py-3`} /></label>
           <label className="mt-4 flex items-start gap-2 text-xs"><input type="checkbox" checked={whatsappOptIn} onChange={e => setWhatsappOptIn(e.target.checked)} /> Send order updates to my phone on WhatsApp when available</label>
         </section>
-        <section className="h-fit rounded-2xl border border-gray-200 bg-white p-6 dark:bg-[#142238]">
+        <section className="h-fit o-card p-6 dark:bg-[var(--card)]">
           <h2 className="text-xl font-bold">Order summary</h2>
-          <div className="mt-5 divide-y divide-gray-100">{items.map(item => <div key={item.variantId} className="flex items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.productName}</p><p className="text-xs">{item.variantName} · ₹{toRupees(item.unitPrice).toLocaleString("en-IN")}</p></div><div className="flex items-center rounded-lg border border-gray-200"><button type="button" aria-label={`Decrease ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity - 1)} className="min-h-11 min-w-11">−</button><span className="text-sm font-semibold">{item.quantity}</span><button type="button" aria-label={`Increase ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity + 1)} className="min-h-11 min-w-11">+</button></div><button type="button" onClick={() => removeItem(item.variantId)} className="text-xs text-red-700">Remove</button></div>)}</div>
+          <div className="mt-5 divide-y divide-[var(--border)]">{items.map(item => <div key={item.variantId} className="flex items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.productName}</p><p className="text-xs">{item.variantName} · ₹{toRupees(item.unitPrice).toLocaleString("en-IN")}</p></div><div className="flex items-center rounded-lg border border-gray-200"><button type="button" aria-label={`Decrease ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity - 1)} className="min-h-11 min-w-11">−</button><span className="text-sm font-semibold">{item.quantity}</span><button type="button" aria-label={`Increase ${item.productName}`} onClick={() => setQuantity(item.variantId, item.quantity + 1)} className="min-h-11 min-w-11">+</button></div><button type="button" onClick={() => removeItem(item.variantId)} className="text-xs text-red-700">Remove</button></div>)}</div>
           <div className="mt-4 flex justify-between border-t border-gray-200 pt-4 font-bold"><span>Items subtotal</span><span>₹{toRupees(currentQuote?.subtotal ?? currentCoupon?.subtotal ?? totalPaise).toLocaleString("en-IN")}</span></div>
           {currentCoupon && <div className="mt-2 flex justify-between text-sm text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentQuote?.discount ?? currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
           <div className="mt-2 flex justify-between text-base font-bold"><span>{shippingIncluded ? "Order total" : "Items total (delivery extra)"}</span><span>₹{toRupees(currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span></div>

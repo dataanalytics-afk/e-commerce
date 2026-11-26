@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import AuthAside from "@/components/AuthAside";
 
 const signupSchema = z
   .object({
@@ -95,14 +96,15 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
 };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background)]">
       <Header />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+      <main id="main-content" tabIndex={-1} className="flex-1 lg:grid lg:grid-cols-2">
+        <AuthAside />
+        <div className="mx-auto w-full max-w-md self-center px-4 py-10 sm:py-16">
+          <div className="o-card shadow-[var(--shadow-lg)] p-6 sm:p-8">
             <div className="text-center mb-8">
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-extrabold">
                 Create account
               </h1>
               <p className="text-gray-500 mt-2 text-sm">
@@ -138,7 +140,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("firstName")}
                   aria-invalid={!!errors.firstName}
                   aria-describedby={errors.firstName ? "firstName-error" : undefined}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                   placeholder="Rahul"
                 />
                 {errors.firstName && (
@@ -162,7 +164,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("lastName")}
                   aria-invalid={!!errors.lastName}
                   aria-describedby={errors.lastName ? "lastName-error" : undefined}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                 />
                 {errors.lastName && (
                   <p id="lastName-error" role="alert" className="mt-1 text-sm text-red-600">
@@ -185,7 +187,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("email")}
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "email-error" : undefined}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                   placeholder="you@example.com"
                 />
                 {errors.email && (
@@ -210,7 +212,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("phone")}
                   aria-invalid={!!errors.phone}
                   aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                   placeholder="98765 43210"
                 />
                 {errors.phone ? (
@@ -236,7 +238,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("password")}
                   aria-invalid={!!errors.password}
                   aria-describedby={errors.password ? "password-error" : undefined}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                   placeholder="••••••••"
                 />
                 {errors.password && (
@@ -260,7 +262,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
                   {...register("confirm")}
                   aria-invalid={!!errors.confirm}
                   aria-describedby={errors.confirm ? "confirm-error" : undefined}
-                  className="w-full bg-white text-gray-900 placeholder:text-gray-400 px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                  className="o-input"
                   placeholder="••••••••"
                 />
                 {errors.confirm && (
@@ -273,7 +275,7 @@ const onSubmit: SubmitHandler<SignupFormValues> = async (data) => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold transition shadow-md"
+                className="w-full py-3 rounded-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold transition shadow-md"
               >
                 {isSubmitting ? "Creating account…" : "Create Account"}
               </button>

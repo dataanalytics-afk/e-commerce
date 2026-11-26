@@ -94,7 +94,7 @@ export default function OrdersManager() {
       )}
 
       {orders.length === 0 ? (
-        <div className="bg-white rounded-2xl border px-6 py-12 text-center text-gray-400">
+        <div className="o-card px-6 py-12 text-center text-gray-400">
           No orders yet.
         </div>
       ) : (
@@ -102,7 +102,7 @@ export default function OrdersManager() {
           {orders.map((o) => (
             <div
               key={o.id}
-              className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm"
+              className="o-card border-gray-200 p-5 shadow-sm"
             >
               <div className="flex flex-wrap justify-between gap-3 mb-3">
                 <div>

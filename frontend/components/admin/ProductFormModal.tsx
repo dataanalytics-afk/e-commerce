@@ -281,7 +281,7 @@ export default function ProductFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-semibold"
+              className="flex-1 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-semibold"
             >
               {saving ? "Saving…" : editing ? "Update" : "Create"}
             </button>

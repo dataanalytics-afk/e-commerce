@@ -45,7 +45,7 @@ export default function ViscosityPage() {
 
       <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
         <h2 className="mb-6 text-2xl font-bold tracking-tight">Common questions</h2>
-        <div className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+        <div className="divide-y divide-[var(--border)] o-card">
           {FAQ.map((f) => (
             <details key={f.q} className="group p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-gray-900">

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import AuthAside from "@/components/AuthAside";
 import { useToast } from "@/lib/toast";
 
 function LoginForm() {
@@ -53,10 +54,10 @@ function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md">
-      <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+    <div className="mx-auto w-full max-w-md self-center px-4 py-10 sm:py-16">
+      <div className="o-card shadow-[var(--shadow-lg)] p-6 sm:p-8">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
+          <h1 className="text-2xl font-extrabold">Welcome back</h1>
           <p className="text-gray-500 mt-2 text-sm">
             Sign in to your Oltimo account
           </p>
@@ -112,7 +113,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white font-semibold transition"
+            className="w-full py-3 rounded-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white font-semibold transition"
           >
             {loading ? "Signing in…" : "Sign in"}
           </button>
@@ -131,9 +132,10 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background)]">
       <Header />
-      <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="flex-1 lg:grid lg:grid-cols-2">
+        <AuthAside />
         <Suspense
           fallback={
             <div className="text-gray-400 animate-pulse">Loading…</div>

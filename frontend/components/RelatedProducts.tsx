@@ -28,21 +28,21 @@ export default function RelatedProducts({ product }: { product: Product }) {
   if (!items.length) return null;
 
   return (
-    <section className="mt-12" aria-labelledby="related-title">
-      <h2 id="related-title" className="mb-4 text-lg font-bold text-gray-900">Often bought with</h2>
-      <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <section className="" aria-labelledby="related-title">
+      <h2 id="related-title" className="mb-6 text-[clamp(1.5rem,3vw,2rem)] font-extrabold">You may also like</h2>
+      <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
         {items.map((p) => {
           const img = p.media?.find((m) => m.resourceType === "image")?.url ?? p.variants?.[0]?.media?.find((m) => m.resourceType === "image")?.url;
           const from = p.variants?.length ? Math.min(...p.variants.map((v) => v.price)) : null;
           return (
             <li key={p.id}>
-              <Link href={`/products/${p.slug}`} className="card-lift block overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                <span className="flex h-32 items-center justify-center bg-gradient-to-b from-gray-50 to-white">
-                  {img ? <img src={img} alt="" className="h-full w-full object-contain p-3" /> : <span className="text-xs text-gray-300">No image</span>}
+              <Link href={`/products/${p.slug}`} className="card-lift block overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)] group">
+                <span className="flex aspect-square items-center justify-center bg-[#fff]">
+                  {img ? <img src={img} alt="" className="h-full w-full object-contain p-4 transition-transform duration-700 group-hover:scale-105" /> : <span className="text-xs text-gray-300">No image</span>}
                 </span>
-                <span className="block p-3">
-                  <span className="line-clamp-2 block text-sm font-semibold text-gray-900">{p.name}</span>
-                  {from !== null && <span className="mt-1 block text-xs font-semibold text-amber-700">from ₹{toRupees(from).toLocaleString("en-IN")}</span>}
+                <span className="block p-4">
+                  <span className="line-clamp-2 block text-sm font-bold">{p.name}</span>
+                  {from !== null && <span className="mt-1 block text-base font-extrabold">from ₹{toRupees(from).toLocaleString("en-IN")}</span>}
                 </span>
               </Link>
             </li>

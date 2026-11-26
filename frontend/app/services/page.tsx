@@ -28,10 +28,10 @@ export default function ServicesPage() {
       <section className="py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="section-label">How it works</p>
-          <h2 className="mb-10 text-3xl font-bold tracking-tight md:text-4xl">From enquiry to dispatch</h2>
+          <h2 className="mb-10 text-3xl font-extrabold tracking-tight md:text-4xl">From enquiry to dispatch</h2>
           <ol className="grid gap-6 md:grid-cols-4">
             {STEPS.map((s, i) => (
-              <li key={s.title} data-reveal className="relative rounded-2xl border border-gray-200 bg-white p-6">
+              <li key={s.title} data-reveal className="relative o-card p-6">
                 <span className="mb-4 flex h-9 w-9 items-center justify-center rounded-full bg-gray-950 font-mono text-sm text-amber-400">
                   {i + 1}
                 </span>

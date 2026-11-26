@@ -40,7 +40,7 @@ export default function ContactPage() {
         <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-3 lg:px-8">
           <div className="flex flex-col rounded-2xl bg-gray-950 p-7 text-white lg:row-span-2">
             <h2 className="text-xl font-semibold">Quickest: WhatsApp or call</h2>
-            <a href={PHONE_LINK} className="mt-8 text-3xl font-bold tracking-tight text-amber-400 hover:text-amber-300">
+            <a href={PHONE_LINK} className="mt-8 text-3xl font-extrabold tracking-tight text-amber-400 hover:text-amber-300">
               {PHONE}
             </a>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
@@ -62,7 +62,7 @@ export default function ContactPage() {
           </div>
 
           {OFFICES.map((o) => (
-            <div key={o.title} data-reveal className="rounded-2xl border border-gray-200 bg-white p-7 lg:col-span-2">
+            <div key={o.title} data-reveal className="o-card p-7 lg:col-span-2">
               <h2 className="text-lg font-semibold">{o.title}</h2>
               <address className="mt-3 not-italic leading-relaxed text-gray-600">
                 {o.lines.map((l) => (

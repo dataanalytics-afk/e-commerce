@@ -23,6 +23,10 @@ export const enquiries = pgTable(
     notes: text("notes"),
     /** times this phone sent an enquiry within 24h (spam signal) */
     repeatCount: integer("repeat_count").notNull().default(0),
+    /** expected order value in rupees (CRM pipeline) */
+    dealValue: integer("deal_value"),
+    /** next follow-up reminder (CRM pipeline) */
+    followUpAt: timestamp("follow_up_at", { withTimezone: true }),
     handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

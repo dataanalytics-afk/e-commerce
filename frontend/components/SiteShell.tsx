@@ -17,24 +17,16 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Dark page banner with a tread strip, used at the top of inner pages */
+/** Branded banner used at the top of inner pages */
 export function PageBanner({ eyebrow, title, intro }: { eyebrow: string; title: string; intro: string }) {
   return (
-    <section className="relative overflow-hidden bg-gray-950 text-white">
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(115deg, #fff 0 10px, transparent 10px 26px)",
-        }}
-      />
-      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-        <p className="section-label !text-amber-400">{eyebrow}</p>
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{title}</h1>
-        <p className="mt-4 max-w-2xl text-base text-gray-400 md:text-lg">{intro}</p>
+    <section className="o-hero-glow relative overflow-hidden text-white">
+      <div aria-hidden className="o-grid-lines absolute inset-0" />
+      <div className="brand-container relative py-12 md:py-20">
+        <p className="section-label !text-[#ffb36e]">{eyebrow}</p>
+        <h1 className="max-w-3xl text-[clamp(2rem,5vw,3.75rem)] font-extrabold leading-[1.05] tracking-[-0.03em]">{title}</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-[#c9c1b7] md:text-lg">{intro}</p>
       </div>
-      <div aria-hidden className="h-1 w-full bg-gradient-to-r from-amber-300 via-amber-500 to-amber-700" />
     </section>
   );
 }

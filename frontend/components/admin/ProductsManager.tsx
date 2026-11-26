@@ -287,7 +287,7 @@ export default function ProductsManager() {
         <button
           type="button"
           onClick={openCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition"
+          className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition"
         >
           + Add Product
         </button>
@@ -316,7 +316,7 @@ export default function ProductsManager() {
       />
 
       {categories.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
+        <div className="o-card border-gray-200 p-5 shadow-sm">
           <h3 className="font-semibold text-gray-900 mb-2 text-sm">Categories</h3>
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (

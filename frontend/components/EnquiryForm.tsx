@@ -94,7 +94,7 @@ export default function EnquiryForm({ defaultType = "bulk", source }: { defaultT
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 md:p-8">
+    <form onSubmit={submit} noValidate className="space-y-4 o-card p-6 md:p-8">
       <div>
         <label htmlFor="enq-type" className="text-sm font-medium text-gray-700">What do you need?</label>
         <select id="enq-type" value={f.type} onChange={set("type")} className={`${input} border-gray-300`}>

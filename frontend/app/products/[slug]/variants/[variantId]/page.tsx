@@ -84,7 +84,7 @@ function VariantDetailContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background)]">
       <Header />
       <main id="main-content" tabIndex={-1} className="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
         <Link
@@ -101,11 +101,11 @@ function VariantDetailContent() {
             <Skeleton className="h-4 w-full" />
           </div>
         ) : error || !product || !variant ? (
-          <div className="bg-white rounded-2xl border p-10 text-center text-gray-500">
+          <div className="o-card p-10 text-center text-gray-500">
             {error || "Not found"}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+          <div className="o-card border-gray-200 p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row gap-6">
               <div className="w-full sm:w-48 h-48 rounded-xl bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
                 {image ? (
@@ -121,7 +121,7 @@ function VariantDetailContent() {
               </div>
               <div className="flex-1">
                 <p className="text-sm text-gray-500">{product.name}</p>
-                <h1 className="text-2xl font-bold text-gray-900 mt-1">
+                <h1 className="text-2xl font-extrabold mt-1">
                   {variant.name}
                 </h1>
                 <p className="text-2xl font-bold text-amber-600 mt-3">
@@ -169,7 +169,7 @@ function VariantDetailContent() {
                     type="button"
                     onClick={handleAdd}
                     disabled={variant.stock < 1}
-                    className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-sm font-semibold"
+                    className="px-6 py-2.5 rounded-full bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-sm font-semibold"
                   >
                     {variant.stock < 1 ? "Out of stock" : "Add to cart"}
                   </button>

@@ -5,8 +5,7 @@ import { errorMessage } from "@/lib/api";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import SiteShell from "@/components/SiteShell";
 import GuestCheckout from "@/components/GuestCheckout";
 import CouponField, { couponCartKey, type AppliedCoupon } from "@/components/CouponField";
 import { useAuth } from "@/lib/auth";
@@ -230,46 +229,46 @@ export default function CheckoutPage() {
 
   if (isLoading || (user && loadingAddr)) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-gray-400">
-        Loading checkout…
-      </div>
+      <SiteShell><div className="grid min-h-[60vh] place-items-center text-[var(--muted)]"><span className="inline-flex items-center gap-3"><span className="h-5 w-5 animate-spin rounded-full border-2 border-[#f88828] border-t-transparent" />Loading checkout…</span></div></SiteShell>
     );
   }
 
   if (!user && items.length > 0) return <GuestCheckout />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--background,#f8f7f4)]">
-      <Header />
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 md:py-10">
-        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2 tracking-tight">
-          Checkout
-        </h1>
-        <p className="text-sm text-gray-500 mb-8">
-          Choose delivery address and place order
-        </p>
+    <SiteShell>
+      <div className="brand-container py-6 md:py-10">
+        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="section-label">Secure checkout</p>
+            <h1 className="text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-tight">{items.length === 0 ? "Your cart" : "Checkout"}</h1>
+          </div>
+          {items.length > 0 && <ol className="flex items-center gap-2 text-xs font-bold text-[var(--muted)]" aria-label="Checkout steps">
+            {["Address", "Review", "Payment"].map((step, n) => <li key={step} className="flex items-center gap-2"><span className="o-step !h-6 !w-6 !text-[11px]">{n + 1}</span>{step}{n < 2 && <span aria-hidden className="h-px w-6 bg-[var(--border-strong)]" />}</li>)}
+          </ol>}
+        </div>
 
         {items.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
-            <p className="text-gray-500 mb-4">Your cart is empty.</p>
-            <Link
-              href="/shop"
-              className="inline-flex px-5 py-2.5 rounded-full bg-gray-900 text-white text-sm font-semibold"
-            >
-              Continue shopping
-            </Link>
+          <div className="o-card mx-auto max-w-xl p-10 text-center sm:p-14">
+            <span aria-hidden className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[var(--accent-soft)] text-[#f88828]"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 8H6.2" /><circle cx="9" cy="20" r="1.2" /><circle cx="18" cy="20" r="1.2" /></svg></span>
+            <h2 className="mt-6 text-2xl font-extrabold">Your cart is empty</h2>
+            <p className="mt-2 text-[var(--muted)]">Add engine oils, greases or coolants to get started.</p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/shop" className="o-btn o-btn-primary">Start shopping</Link>
+              <Link href="/lubricants" className="o-btn o-btn-ghost">Browse lubricants</Link>
+            </div>
           </div>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="grid lg:grid-cols-5 gap-6 lg:gap-8"
+            className="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:gap-10"
           >
-            <div className="lg:col-span-3 space-y-5">
+            <div className="space-y-5">
               {/* Addresses */}
-              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
-                  <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+              <section className="o-card overflow-hidden">
+                <div className="px-5 py-4 sm:px-6 border-b border-[var(--border)] flex items-center justify-between gap-2">
+                  <h2 className="text-base font-extrabold flex items-center gap-3">
+                    <span className="o-step">
                       1
                     </span>
                     Delivery address
@@ -278,16 +277,16 @@ export default function CheckoutPage() {
                     <button
                       type="button"
                       onClick={() => setShowForm((v) => !v)}
-                      className="text-sm font-medium text-amber-600 hover:underline"
+                      className="o-btn o-btn-sm o-btn-ghost !min-h-9"
                     >
                       {showForm ? "Cancel" : "+ New address"}
                     </button>
                   )}
                 </div>
 
-                <div className="p-5 space-y-3">
+                <div className="space-y-3 p-5 sm:p-6">
                   {!user ? (
-                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+                    <p className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-sm">
                       Please{" "}
                       <Link
                         href="/login?next=/checkout"
@@ -302,11 +301,7 @@ export default function CheckoutPage() {
                       {addresses.map((a) => (
                         <label
                           key={a.id}
-                          className={`block rounded-xl border p-4 cursor-pointer transition ${
-                            selectedId === a.id
-                              ? "border-amber-500 bg-amber-50/50 ring-1 ring-amber-400/30"
-                              : "border-gray-200 hover:border-gray-300"
-                          }`}
+                          className="o-option !block"
                         >
                           <div className="flex gap-3">
                             <input
@@ -314,26 +309,26 @@ export default function CheckoutPage() {
                               name="address"
                               checked={selectedId === a.id}
                               onChange={() => setSelectedId(a.id)}
-                              className="mt-1 accent-amber-500"
+                              className="mt-1 h-4 w-4"
                             />
                             <div className="flex-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-gray-900">
+                                <span className="font-bold">
                                   {a.fullName}
                                 </span>
-                                <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                                <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-full bg-[var(--surface-raised)] text-[var(--muted)]">
                                   {a.label || "Home"}
                                 </span>
                                 {a.isDefault && (
-                                  <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded bg-green-100 text-green-700">
+                                  <span className="text-[10px] uppercase font-bold tracking-wide px-2 py-0.5 rounded-full bg-emerald-500/10 text-[var(--success)]">
                                     Default
                                   </span>
                                 )}
                               </div>
-                              <p className="text-sm text-gray-600 mt-0.5">
+                              <p className="text-sm text-[var(--muted)] mt-0.5">
                                 {a.phone}
                               </p>
-                              <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+                              <p className="text-sm text-[var(--muted)] mt-1 leading-relaxed">
                                 {formatAddress(a)}
                               </p>
                               <div className="flex gap-3 mt-2">
@@ -341,7 +336,7 @@ export default function CheckoutPage() {
                                   <button
                                     type="button"
                                     onClick={() => onSetDefault(a.id)}
-                                    className="text-xs text-amber-600 font-medium hover:underline"
+                                    className="min-h-9 text-xs font-bold text-[var(--brand-accent-text)] hover:underline"
                                   >
                                     Make default
                                   </button>
@@ -349,7 +344,7 @@ export default function CheckoutPage() {
                                 <button
                                   type="button"
                                   onClick={() => onDelete(a.id)}
-                                  className="text-xs text-red-500 font-medium hover:underline"
+                                  className="min-h-9 text-xs font-bold text-[var(--danger)] hover:underline"
                                 >
                                   Delete
                                 </button>
@@ -360,45 +355,45 @@ export default function CheckoutPage() {
                       ))}
 
                       {showForm && (
-                        <div className="rounded-xl border border-dashed border-gray-300 p-4 space-y-3 bg-gray-50/50">
-                          <p className="text-sm font-medium text-gray-800">
+                        <div className="rounded-2xl border-[1.5px] border-dashed border-[var(--border-strong)] bg-[var(--surface-raised)] p-4 sm:p-5 space-y-4">
+                          <p className="text-sm font-extrabold">
                             Add new address
                           </p>
                           <div className="grid sm:grid-cols-2 gap-3">
                             <div>
-                              <label className="text-xs text-gray-500">
+                              <label className="o-label">
                                 Label
                               </label>
                               <input
                                 value={label}
                                 onChange={(e) => setLabel(e.target.value)}
-                                className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                                className="o-input"
                                 placeholder="Home / Office"
                               />
                             </div>
                             <div>
-                              <label className="text-xs text-gray-500">
+                              <label className="o-label">
                                 Full name
                               </label>
                               <input
                                 required
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                                className="o-input"
                               />
                             </div>
                           </div>
                           <div>
-                            <label className="text-xs text-gray-500">Phone</label>
+                            <label className="o-label">Phone</label>
                             <input
                               required
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
-                              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                              className="o-input"
                             />
                           </div>
                           <div>
-                            <label className="text-xs text-gray-500">
+                            <label className="o-label">
                               Address line
                             </label>
                             <textarea
@@ -407,22 +402,22 @@ export default function CheckoutPage() {
                               rows={2}
                               value={line1}
                               onChange={(e) => setLine1(e.target.value)}
-                              className="w-full mt-1 px-3 py-2 rounded-xl border border-gray-200 text-sm resize-none"
+                              className="o-input"
                               placeholder="House, street, area"
                             />
                           </div>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <input
                               value={city}
                               onChange={(e) => setCity(e.target.value)}
                               placeholder="City"
-                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                              className="o-input"
                             />
                             <input
                               value={state}
                               onChange={(e) => setState(e.target.value)}
                               placeholder="State"
-                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                              className="o-input"
                             />
                             <input
                               value={pincode}
@@ -431,14 +426,14 @@ export default function CheckoutPage() {
                               required
                               inputMode="numeric"
                               maxLength={6}
-                              className="px-3 py-2 rounded-xl border border-gray-200 text-sm"
+                              className="o-input"
                             />
                           </div>
                           <button
                             type="button"
                             disabled={savingAddr}
                             onClick={onSaveAddress}
-                            className="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold disabled:opacity-50"
+                            className="o-btn o-btn-dark w-full disabled:opacity-50 sm:w-auto"
                           >
                             {savingAddr ? "Saving…" : "Save address"}
                           </button>
@@ -450,54 +445,53 @@ export default function CheckoutPage() {
               </section>
 
               {/* Cart */}
-              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100">
-                  <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+              <section className="o-card overflow-hidden">
+                <div className="px-5 py-4 sm:px-6 border-b border-[var(--border)]">
+                  <h2 className="text-base font-extrabold flex items-center gap-3">
+                    <span className="o-step">
                       2
                     </span>
                     Order summary
                   </h2>
                 </div>
-                <div className="divide-y divide-gray-50">
+                <div className="divide-y divide-[var(--border)]">
                   {items.map((item) => (
                     <div
                       key={item.variantId}
-                      className="flex gap-3 items-center px-5 py-4"
+                      className="flex gap-4 px-5 py-4 sm:px-6"
                     >
-                      <div className="w-16 h-16 rounded-xl bg-gray-50 border overflow-hidden shrink-0">
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-[var(--surface-raised)]">
                         {item.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={item.image}
                             alt=""
-                            className="w-full h-full object-contain p-1"
+                            className="h-full w-full object-contain p-2"
                           />
                         ) : null}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm text-gray-900 truncate">
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="line-clamp-2 text-sm font-bold">
                           {item.productName}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-[var(--muted)]">
                           {item.variantName}
                         </div>
-                        <div className="text-sm text-amber-600 font-semibold">
+                        <div className="mt-1 text-base font-extrabold">
                           ₹{toRupees(item.unitPrice).toLocaleString()}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                        <div className="flex h-10 items-center overflow-hidden rounded-full border-[1.5px] border-[var(--border)]">
                           <button
                             type="button"
                             onClick={() =>
                               setQuantity(item.variantId, item.quantity - 1)
                             }
-                            className="px-2.5 py-1.5 font-bold"
+                            className="h-10 w-10 font-bold hover:bg-[var(--surface-raised)]"
                           >
                             −
                           </button>
-                          <span className="px-2 text-sm font-semibold tabular-nums">
+                          <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">
                             {item.quantity}
                           </span>
                           <button
@@ -505,7 +499,7 @@ export default function CheckoutPage() {
                             onClick={() =>
                               setQuantity(item.variantId, item.quantity + 1)
                             }
-                            className="px-2.5 py-1.5 font-bold"
+                            className="h-10 w-10 font-bold hover:bg-[var(--surface-raised)]"
                           >
                             +
                           </button>
@@ -513,10 +507,11 @@ export default function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => removeItem(item.variantId)}
-                          className="text-xs text-red-500"
+                          className="min-h-10 px-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--danger)]"
                         >
                           Remove
                         </button>
+                      </div>
                       </div>
                     </div>
                   ))}
@@ -524,46 +519,46 @@ export default function CheckoutPage() {
               </section>
             </div>
 
-            <div className="lg:col-span-2">
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4 lg:sticky lg:top-24">
-                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white text-xs font-bold">
+            <div>
+              <div className="o-card space-y-5 p-5 shadow-[var(--shadow)] sm:p-6 lg:sticky lg:top-[136px]">
+                <h2 className="text-base font-extrabold flex items-center gap-3">
+                  <span className="o-step">
                     3
                   </span>
                   Price details
                 </h2>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between text-gray-600">
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between gap-3 text-[var(--muted)]">
                     <span>Items total</span>
                     <span>₹{toRupees(currentQuote?.subtotal ?? currentCoupon?.subtotal ?? totalPaise).toLocaleString()}</span>
                   </div>
-                  {currentCoupon && <div className="flex justify-between text-emerald-700"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentQuote?.discount ?? currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
-                  <div className="flex justify-between text-gray-600">
+                  {currentCoupon && <div className="flex justify-between text-[var(--success)] font-semibold"><span>Coupon {currentCoupon.code}</span><span>−₹{toRupees(currentQuote?.discount ?? currentCoupon.discount).toLocaleString("en-IN")}</span></div>}
+                  <div className="flex justify-between gap-3 text-[var(--muted)]">
                     <span>Delivery</span>
                     <span className="font-medium">{shippingIncluded ? "Included" : "Confirmed before dispatch"}</span>
                   </div>
-                  <div className="border-t border-dashed pt-2 flex justify-between font-bold text-gray-900 text-base">
+                  <div className="flex justify-between gap-3 border-t border-[var(--border)] pt-4 text-lg font-extrabold">
                     <span>{shippingIncluded ? "Order total" : "Items total (delivery extra)"}</span>
                     <span>₹{toRupees(currentQuote?.total ?? (currentCoupon?.subtotal ?? totalPaise) - (currentCoupon?.discount ?? 0)).toLocaleString("en-IN")}</span>
                   </div>
-                  <p className="text-xs text-gray-500">{paymentMethod === "online" ? "Delivery is included in the item price. Pay on the order page within 30 minutes or the unpaid order will expire." : shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Availability and any delivery charge are confirmed before dispatch."}</p>
+                  <p className="text-xs leading-5 text-[var(--muted)]">{paymentMethod === "online" ? "Delivery is included in the item price. Pay on the order page within 30 minutes or the unpaid order will expire." : shippingIncluded ? "Cash on delivery. Delivery is included in the item price." : "Cash on delivery. Availability and any delivery charge are confirmed before dispatch."}</p>
                 </div>
                 <CouponField items={cartItems} onApplied={setAppliedCoupon} />
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Order notes (optional)"
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm"
+                  className="o-input" aria-label="Order notes"
                 />
                 <fieldset className="space-y-2 text-sm">
-                  <legend className="font-semibold">Payment method</legend>
-                  <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /> Cash on delivery</label>
-                  <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" checked={paymentMethod === "online"} disabled={!onlineAvailable} onChange={() => setPaymentMethod("online")} /> Pay online with Razorpay {onlineAvailable ? "(delivery included)" : "(currently unavailable)"}</label>
+                  <legend className="mb-2 font-extrabold">Payment method</legend>
+                  <label className="o-option"><input type="radio" name="paymentMethod" className="mt-0.5 h-4 w-4" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /><span><span className="block font-bold">Cash on delivery</span><span className="text-xs text-[var(--muted)]">Pay when your order arrives</span></span></label>
+                  <label className="o-option"><input type="radio" name="paymentMethod" className="mt-0.5 h-4 w-4" checked={paymentMethod === "online"} disabled={!onlineAvailable} onChange={() => setPaymentMethod("online")} /><span><span className="block font-bold">Pay online · Razorpay</span><span className="text-xs text-[var(--muted)]">{onlineAvailable ? "UPI, cards, netbanking · delivery included" : "Currently unavailable"}</span></span></label>
                 </fieldset>
-                <label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" checked={whatsappOptIn} onChange={e => setWhatsappOptIn(e.target.checked)} /> Send order updates to my phone on WhatsApp when available</label>
-                {selected?.pincode && <div className="text-xs"><button type="button" onClick={onCheckDelivery} disabled={checkingDelivery} className="font-semibold text-amber-700 underline disabled:opacity-50">{checkingDelivery ? "Checking delivery…" : "Check delivery availability"}</button>{deliveryMessage && <p className="mt-1 text-gray-600">{deliveryMessage}</p>}</div>}
+                <label className="flex items-start gap-3 text-xs leading-5 text-[var(--muted)]"><input type="checkbox" checked={whatsappOptIn} onChange={e => setWhatsappOptIn(e.target.checked)} /> Send order updates to my phone on WhatsApp when available</label>
+                {selected?.pincode && <div className="text-xs"><button type="button" onClick={onCheckDelivery} disabled={checkingDelivery} className="font-bold text-[var(--brand-accent-text)] underline disabled:opacity-50">{checkingDelivery ? "Checking delivery…" : "Check delivery availability"}</button>{deliveryMessage && <p className="mt-1 text-[var(--muted)]">{deliveryMessage}</p>}</div>}
                 {error && (
-                  <div className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                  <div className="rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-[var(--danger)]">
                     {error}
                     {fieldErrors.map((fe, i) => (
                       <div key={i} className="text-xs mt-1">
@@ -575,16 +570,16 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || !user || !selected}
-                  className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm shadow-lg shadow-amber-500/25"
+                  className="o-btn o-btn-primary h-14 w-full text-base disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? "Placing order…" : "Place order"}
                 </button>
+                <p className="flex items-center justify-center gap-2 text-xs text-[var(--muted)]"><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Secure, encrypted checkout</p>
               </div>
             </div>
           </form>
         )}
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </SiteShell>
   );
 }

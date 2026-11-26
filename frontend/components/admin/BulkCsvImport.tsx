@@ -78,9 +78,9 @@ export default function BulkCsvImport({ categories, products, onImported }: Prop
     await onImported();
   }
 
-  return <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:bg-[#142238]">
+  return <section className="o-card p-5 dark:bg-[var(--card)]">
     <h3 className="font-semibold">Bulk product upload</h3>
-    <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">Upload a CSV with approved SKU, INR price and stock. Rows are checked before import. Existing products are never overwritten.</p>
+    <p className="mt-2 text-sm text-gray-600 dark:text-[var(--muted)]">Upload a CSV with approved SKU, INR price and stock. Rows are checked before import. Existing products are never overwritten.</p>
     <a className="mt-3 inline-block text-sm font-semibold text-amber-700 underline dark:text-amber-300" download="oltimo-products-template.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(PRODUCT_CSV_TEMPLATE)}`}>Download CSV template</a>
     <label className="mt-4 block text-sm font-medium" htmlFor="product-csv">Choose CSV file</label>
     <input id="product-csv" type="file" accept=".csv,text/csv" onChange={event => void chooseFile(event.target.files?.[0])} className="mt-2 block w-full text-sm" />

@@ -20,17 +20,15 @@ type Props = {
 };
 
 const pillClass = (on: boolean) =>
-  `px-4 py-2 rounded-full text-sm font-medium border transition ${
-    on
-      ? "bg-amber-500 border-amber-500 text-white"
-      : "bg-white border-gray-200 text-gray-700 hover:border-amber-300"
-  }`;
+  `o-chip ${on ? "!bg-[#161616] !border-[#161616] !text-white dark:!bg-[#f88828] dark:!border-[#f88828] dark:!text-[#161616]" : ""}`;
 
 export default function ProductGrid({ selectedSlug = null }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "",
+  );
   const [brand, setBrand] = useState("");
   const [grade, setGrade] = useState("");
   const [capacity, setCapacity] = useState("");
@@ -175,19 +173,19 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
   return (
     <section id="products" className="scroll-mt-20 py-16 md:py-20 bg-[var(--background)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10">
-          <p className="section-label">Oltimo catalog</p>
-          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3 tracking-tight">
-            Our premium product range
+        <div className="mb-8">
+          <p className="section-label">Oltimo catalogue</p>
+          <h2 className="text-[clamp(1.75rem,3.6vw,2.75rem)] font-extrabold leading-tight">
+            Shop the premium range
           </h2>
-          <p className="text-base md:text-lg text-gray-500 max-w-xl mx-auto">
+          <p className="mt-2 text-[var(--muted)] max-w-xl">
             {selectedSlug
               ? `Showing ${selectedSlug} — choose a variant and add to cart`
               : "Products currently available in the live shop"}
           </p>
         </div>
 
-        <div className="mb-10 max-w-lg mx-auto relative">
+        <div className="mb-6 max-w-xl relative">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
             <svg
               className="w-4 h-4"
@@ -210,7 +208,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
             list="product-search-suggestions"
             aria-label="Search products"
             placeholder="Search by name or variant…"
-            className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 bg-white text-sm shadow-sm outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400"
+            className="w-full min-h-12 pl-11 pr-4 rounded-full border-[1.5px] border-[var(--border)] bg-[var(--card)] text-base sm:text-sm outline-none transition focus:border-[#f88828] focus:ring-4 focus:ring-[#f88828]/15"
           />
           <datalist id="product-search-suggestions">{suggestions.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         </div>
@@ -218,16 +216,16 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
         <details className="catalog-filters group mb-8 rounded-2xl border border-[var(--border)] p-4 lg:border-0 lg:p-0">
           <summary className="min-h-11 cursor-pointer font-semibold lg:hidden">Filters and sort</summary>
           <div className="catalog-filter-panel mt-4 hidden gap-3 group-open:grid sm:grid-cols-2 lg:mt-0 lg:!grid lg:grid-cols-4">
-          {([ ["Brand", brand, options.brands, setBrand], ["Grade", grade, options.grades, setGrade], ["Capacity", capacity, options.capacities, setCapacity], ["Size", size, options.sizes, setSize] ] as const).map(([label, value, values, setter]) => <label key={label} className="text-sm font-medium">{label}<select value={value} onChange={(e) => changeFilter(setter)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="">All {label.toLowerCase()}s</option>{values.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>)}
-          <label className="text-sm font-medium">Min price (₹)<input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(e) => changeFilter(setMinPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
-          <label className="text-sm font-medium">Max price (₹)<input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(e) => changeFilter(setMaxPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm" /></label>
-          <label className="text-sm font-medium">Sort by<select value={sort} onChange={(e) => changeFilter(setSort)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm"><option value="name">Name</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
-          <div className="flex items-end"><button type="button" onClick={() => { setSearch(""); setBrand(""); setGrade(""); setCapacity(""); setSize(""); setMinPrice(""); setMaxPrice(""); setSort("name"); setPage(1); }} className="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-semibold">Clear filters</button></div>
+          {([ ["Brand", brand, options.brands, setBrand], ["Grade", grade, options.grades, setGrade], ["Capacity", capacity, options.capacities, setCapacity], ["Size", size, options.sizes, setSize] ] as const).map(([label, value, values, setter]) => <label key={label} className="text-sm font-medium">{label}<select value={value} onChange={(e) => changeFilter(setter)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-base sm:text-sm"><option value="">All {label.toLowerCase()}s</option>{values.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>)}
+          <label className="text-sm font-medium">Min price (₹)<input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(e) => changeFilter(setMinPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-base sm:text-sm" /></label>
+          <label className="text-sm font-medium">Max price (₹)<input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(e) => changeFilter(setMaxPrice)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-base sm:text-sm" /></label>
+          <label className="text-sm font-medium">Sort by<select value={sort} onChange={(e) => changeFilter(setSort)(e.target.value)} className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-base sm:text-sm"><option value="name">Name</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+          <div className="flex items-end"><button type="button" onClick={() => { setSearch(""); setBrand(""); setGrade(""); setCapacity(""); setSize(""); setMinPrice(""); setMaxPrice(""); setSort("name"); setPage(1); }} className="min-h-11 rounded-full border border-[var(--border)] px-5 font-semibold transition-colors hover:border-[#f88828] text-sm font-semibold">Clear filters</button></div>
           </div>
         </details>
 
         {visibleSubs.length > 0 && (
-          <div className="mb-8 flex flex-wrap justify-center gap-2">
+          <div className="mb-8 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setSubFilter(null)}
@@ -257,7 +255,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
             {selectedSlug && !slugToId.has(selectedSlug) ? "No live products are listed in this category yet. Contact Oltimo for availability." : "No products match your filters."}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
             {visible.map((product) => {
               const variant = product.variants?.find(
                 (v) => v.id === selectedVariant[product.id],
@@ -275,18 +273,18 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
               return (
                 <div
                   key={product.id}
-                  className="card-lift bg-white rounded-2xl overflow-hidden border border-gray-100/80 shadow-sm group flex flex-col"
+                  className="card-lift group flex flex-col overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--card)]"
                 >
                   <Link
                     href={`/products/${product.slug}`}
-                    className="relative h-52 overflow-hidden bg-gradient-to-b from-gray-50 to-white block"
+                    className="relative block aspect-square overflow-hidden bg-[#fff]"
                   >
                     {image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={image}
                         alt={product.name}
-                        className="w-full h-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                        className="w-full h-full object-contain p-3 sm:p-5 transition-transform duration-700 ease-out group-hover:scale-[1.06]"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-gray-300 text-sm">
@@ -294,23 +292,23 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
                       </div>
                     )}
                     {outOfStock && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold">
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#161616] text-white text-[10px] font-bold">
                         Out of stock
                       </span>
                     )}
                     {lowStock && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#f88828] text-[#161616] text-[10px] font-bold">
                         Only {variant!.stock} left
                       </span>
                     )}
                   </Link>
-                  <div className="p-5 flex flex-col flex-1">
+                  <div className="flex flex-1 flex-col p-3 sm:p-4">
                     <Link href={`/products/${product.slug}`}>
-                      <h3 className="font-bold text-lg text-gray-900 mb-1 hover:text-amber-600">
+                      <h3 className="mb-1 line-clamp-2 text-sm font-bold leading-snug transition-colors hover:text-[var(--brand-accent-text)] sm:text-base">
                         {product.name}
                       </h3>
                     </Link>
-                    <p className="text-sm text-gray-600 leading-relaxed mb-3 line-clamp-2 flex-1">
+                    <p className="mb-3 hidden flex-1 text-sm leading-relaxed text-[var(--muted)] line-clamp-2 sm:block">
                       {product.description}
                     </p>
 
@@ -323,7 +321,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
                             [product.id]: e.target.value,
                           }))
                         }
-                        className="mb-2 w-full text-sm rounded-lg border border-gray-300 px-2 py-1.5 bg-white"
+                        className="mb-2 min-h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-2 text-xs sm:text-sm"
                       >
                         {product.variants!.map((v) => (
                           <option key={v.id} value={v.id}>
@@ -334,34 +332,34 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
                       </select>
                     )}
 
-                    <p className="text-amber-600 font-semibold mb-3">
+                    <p className="mb-3 mt-auto text-lg font-extrabold tracking-tight">
                       {variant
                         ? `₹${toRupees(variant.price).toLocaleString()}`
                         : "—"}
                     </p>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       {outOfStock ? (
                         <button
                           type="button"
                           disabled
-                          className="flex-1 py-2.5 rounded-xl bg-gray-200 text-gray-500 text-sm font-semibold cursor-not-allowed"
+                          className="min-h-11 flex-1 rounded-full bg-[var(--surface-raised)] text-sm font-semibold text-[var(--muted)] cursor-not-allowed"
                         >
                           Out of stock
                         </button>
                       ) : cartQty > 0 ? (
-                        <div className="flex-1 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 overflow-hidden">
+                        <div className="flex min-h-11 flex-1 items-center justify-between overflow-hidden rounded-full bg-[#f88828] text-[#161616]">
                           <button
                             type="button"
                             onClick={() =>
                               setQuantity(variant!.id!, cartQty - 1)
                             }
-                            className="px-3 py-2.5 text-lg font-bold text-amber-800 hover:bg-amber-100 transition"
+                            className="h-11 w-11 text-lg font-bold transition hover:bg-black/10"
                             aria-label="Decrease"
                           >
                             −
                           </button>
-                          <span className="text-sm font-bold text-gray-900 tabular-nums">
+                          <span className="text-sm font-extrabold tabular-nums">
                             {cartQty}
                           </span>
                           <button
@@ -375,7 +373,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
                               }
                               setQuantity(variant!.id!, cartQty + 1);
                             }}
-                            className="px-3 py-2.5 text-lg font-bold text-amber-800 hover:bg-amber-100 transition"
+                            className="h-11 w-11 text-lg font-bold transition hover:bg-black/10"
                             aria-label="Increase"
                           >
                             +
@@ -385,14 +383,14 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
                         <button
                           type="button"
                           onClick={() => handleAdd(product)}
-                          className="flex-1 py-2.5 rounded-xl bg-gray-900 hover:bg-amber-500 text-white text-sm font-semibold transition shadow-sm"
+                          className="min-h-11 flex-1 rounded-full bg-[#161616] text-sm font-bold text-white transition-colors hover:bg-[#f88828] hover:text-[#161616] active:scale-[.97] dark:bg-[var(--card)] dark:text-[#161616]"
                         >
                           {added === product.id ? "Added ✓" : "Add to cart"}
                         </button>
                       )}
                       <Link
                         href={`/products/${product.slug}${variant?.id ? `?v=${variant.id}` : ""}`}
-                        className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                        className="hidden min-h-11 items-center justify-center rounded-full border border-[var(--border)] px-4 text-sm font-semibold transition-colors hover:border-[#f88828] sm:inline-flex"
                       >
                         View
                       </Link>
@@ -403,7 +401,7 @@ export default function ProductGrid({ selectedSlug = null }: Props) {
             })}
           </div>
         )}
-        {!loading && !loadError && filtered.length > 0 && <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm"><button type="button" disabled={activePage <= 1} onClick={() => setPage(activePage - 1)} className="min-h-11 rounded-xl border border-gray-200 px-4 disabled:opacity-50">Previous</button><span>Page {activePage} of {pageCount} · {filtered.length} products</span><button type="button" disabled={activePage >= pageCount} onClick={() => setPage(activePage + 1)} className="min-h-11 rounded-xl border border-gray-200 px-4 disabled:opacity-50">Next</button></div>}
+        {!loading && !loadError && filtered.length > 0 && <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-sm"><button type="button" disabled={activePage <= 1} onClick={() => setPage(activePage - 1)} className="min-h-11 rounded-full border border-[var(--border)] px-5 font-semibold transition-colors hover:border-[#f88828] disabled:opacity-50">Previous</button><span>Page {activePage} of {pageCount} · {filtered.length} products</span><button type="button" disabled={activePage >= pageCount} onClick={() => setPage(activePage + 1)} className="min-h-11 rounded-full border border-[var(--border)] px-5 font-semibold transition-colors hover:border-[#f88828] disabled:opacity-50">Next</button></div>}
       </div>
     </section>
   );

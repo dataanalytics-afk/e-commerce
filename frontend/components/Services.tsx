@@ -7,7 +7,7 @@ export default function Services() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 max-w-2xl">
           <p className="section-label !text-amber-400">Our services</p>
-          <h2 className="mb-3 text-3xl font-bold tracking-tight md:text-4xl">Beyond the catalogue</h2>
+          <h2 className="mb-3 text-3xl font-extrabold tracking-tight md:text-4xl">Beyond the catalogue</h2>
           <p className="text-base text-gray-400 md:text-lg">
             From private-label manufacturing to bulk exports, we partner with businesses at every scale.
           </p>

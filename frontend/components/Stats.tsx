@@ -84,7 +84,7 @@ export default function Stats() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div
           ref={ref}
-          className="grid grid-cols-2 gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-xl shadow-black/5 md:grid-cols-4 md:p-7"
+          className="grid grid-cols-2 gap-4 o-card p-5 shadow-xl shadow-black/5 md:grid-cols-4 md:p-7"
         >
           {ITEMS.map((item, i) => (
             <Gauge key={item.label} item={item} run={inView} delay={i * 120} />

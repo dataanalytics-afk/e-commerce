@@ -39,7 +39,7 @@ export default function ProductAccordionList({
 
   if (products.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200 px-6 py-12 text-center text-gray-400">
+      <div className="o-card border-gray-200 px-6 py-12 text-center text-gray-400">
         No products yet. Click &quot;Add Product&quot; to create one.
       </div>
     );
@@ -55,7 +55,7 @@ export default function ProductAccordionList({
         return (
           <div
             key={p.id}
-            className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"
+            className="o-card overflow-hidden"
           >
             <button
               type="button"
@@ -229,7 +229,7 @@ export default function ProductAccordionList({
                   <button
                     type="button"
                     onClick={() => onEdit(p)}
-                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium"
+                    className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium"
                   >
                     Edit
                   </button>

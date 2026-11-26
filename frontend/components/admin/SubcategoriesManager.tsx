@@ -138,7 +138,7 @@ export default function SubcategoriesManager() {
 
       <form
         onSubmit={onSubmit}
-        className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3 shadow-sm"
+        className="o-card border-gray-200 p-5 space-y-3 shadow-sm"
       >
         <h3 className="font-semibold text-gray-800 text-sm">
           {editing ? "Edit subcategory" : "Add subcategory"}
@@ -184,7 +184,7 @@ export default function SubcategoriesManager() {
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-semibold"
+            className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-semibold"
           >
             {saving ? "Saving…" : editing ? "Update" : "Create"}
           </button>
@@ -222,7 +222,7 @@ export default function SubcategoriesManager() {
           <Skeleton className="h-12 w-full" />
         </div>
       ) : (
-        <ul className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 shadow-sm">
+        <ul className="o-card border-gray-200 divide-y divide-[var(--border)] shadow-sm">
           {visible.length === 0 ? (
             <li className="px-5 py-8 text-center text-gray-400 text-sm">
               No subcategories yet

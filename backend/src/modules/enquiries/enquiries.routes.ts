@@ -12,7 +12,7 @@ import { ENQUIRY_STATUSES, ENQUIRY_TYPES, enquiries } from "./enquiries.schema.j
 /**
  * POST /enquiries        public website form (rate limited, honeypot)
  * GET  /enquiries        CRM inbox            (sales:read)
- * PATCH /enquiries/:id   status / notes       (sales:read)
+ * PATCH /enquiries/:id   status / notes / deal value / follow-up (sales:read)
  */
 
 const handle =
@@ -47,7 +47,12 @@ const createSchema = z.object({
 });
 
 const updateSchema = z
-  .object({ status: z.enum(ENQUIRY_STATUSES).optional(), notes: z.string().trim().max(4000).optional() })
+  .object({
+    status: z.enum(ENQUIRY_STATUSES).optional(),
+    notes: z.string().trim().max(4000).optional(),
+    dealValue: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+    followUpAt: z.string().datetime({ offset: true }).nullable().optional().transform((v) => (v == null ? v : new Date(v))),
+  })
   .strict();
 
 const router = Router();

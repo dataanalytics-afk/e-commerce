@@ -227,7 +227,7 @@ function OrderDetailContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    <div className="min-h-screen flex flex-col bg-[var(--background)]">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" onReady={() => setCheckoutReady(true)} />
       <Header />
 
@@ -240,12 +240,12 @@ function OrderDetailContent() {
         </Link>
 
         {err || !order ? (
-          <div className="bg-white rounded-2xl border p-10 text-center text-gray-500">
+          <div className="o-card p-10 text-center text-gray-500">
             {err || "Order not found"}
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="o-card border-gray-200 p-6 shadow-sm">
               <div className="flex flex-wrap justify-between gap-3 mb-4">
                 <div>
                   <h1 className="text-xl font-bold text-gray-900">Order</h1>
@@ -301,7 +301,7 @@ function OrderDetailContent() {
                   <label>Destination state code<input value={buyerStateCode} onChange={e => setBuyerStateCode(e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="e.g. 07" className="mt-1 block w-24 rounded-lg border p-2" /></label>
                   <label>Destination state<input value={buyerStateName} onChange={e => setBuyerStateName(e.target.value)} placeholder="State name" className="mt-1 block w-40 rounded-lg border p-2" /></label>
                   <label>Buyer GSTIN (optional)<input value={buyerGstin} onChange={e => setBuyerGstin(e.target.value.toUpperCase())} maxLength={15} className="mt-1 block w-52 rounded-lg border p-2" /></label>
-                  <button type="button" onClick={onIssueInvoice} disabled={invoiceBusy || buyerStateCode.length !== 2 || !buyerStateName.trim()} className="rounded-lg bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">{invoiceBusy ? "Issuing…" : "Issue invoice"}</button>
+                  <button type="button" onClick={onIssueInvoice} disabled={invoiceBusy || buyerStateCode.length !== 2 || !buyerStateName.trim()} className="rounded-full bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">{invoiceBusy ? "Issuing…" : "Issue invoice"}</button>
                 </div>}
               </div>
               {user?.role === "admin" && <div className="mb-4 rounded-xl border border-gray-200 p-4 text-sm">
@@ -319,9 +319,9 @@ function OrderDetailContent() {
                   <input aria-label="Parcel length centimeters" type="number" min="1" value={lengthCm} onChange={e => setLengthCm(e.target.value)} placeholder="Length cm" className="rounded-lg border p-2" />
                   <input aria-label="Parcel breadth centimeters" type="number" min="1" value={breadthCm} onChange={e => setBreadthCm(e.target.value)} placeholder="Breadth cm" className="rounded-lg border p-2" />
                   <input aria-label="Parcel height centimeters" type="number" min="1" value={heightCm} onChange={e => setHeightCm(e.target.value)} placeholder="Height cm" className="rounded-lg border p-2" />
-                  <button type="button" onClick={onCreateShipment} disabled={shipmentBusy} className="rounded-lg bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">{shipmentBusy ? "Creating…" : "Create in Shiprocket"}</button>
+                  <button type="button" onClick={onCreateShipment} disabled={shipmentBusy} className="rounded-full bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">{shipmentBusy ? "Creating…" : "Create in Shiprocket"}</button>
                 </div>}
-                {user?.role === "admin" && shipment?.status === "created" && <div className="mt-3 flex gap-2"><input value={awb} onChange={e => setAwb(e.target.value)} placeholder="AWB from Shiprocket" className="rounded-lg border p-2" /><button type="button" onClick={onRecordAwb} disabled={shipmentBusy} className="rounded-lg bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">Save AWB and mark shipped</button></div>}
+                {user?.role === "admin" && shipment?.status === "created" && <div className="mt-3 flex gap-2"><input value={awb} onChange={e => setAwb(e.target.value)} placeholder="AWB from Shiprocket" className="rounded-lg border p-2" /><button type="button" onClick={onRecordAwb} disabled={shipmentBusy} className="rounded-full bg-amber-500 px-3 py-2 font-semibold text-white disabled:opacity-50">Save AWB and mark shipped</button></div>}
               </div>
 
               {user?.role !== "admin" && order.status === "pending" && order.paymentStatus !== "paid" && (
@@ -358,12 +358,12 @@ function OrderDetailContent() {
               )}
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="o-card border-gray-200 p-6 shadow-sm">
               <h2 className="text-sm font-semibold text-gray-700 mb-3">
                 Items
               </h2>
 
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-[var(--border)]">
                 {order.items.map((item) => (
                   <li
                     key={item.id}
