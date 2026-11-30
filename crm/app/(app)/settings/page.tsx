@@ -64,7 +64,7 @@ export default function SettingsPage() {
         title="Settings"
         subtitle={canEdit ? "Rates and schedule used by every sync." : "Only admins can change these."}
       />
-      {canEdit && <GoogleSheetsConnection />}
+      <GoogleSheetsConnection canEdit={canEdit} />
       {error && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
@@ -86,8 +86,8 @@ export default function SettingsPage() {
   );
 }
 
-function GoogleSheetsConnection() {
-  const { data, error, loading, reload } = useApiData<{ configured: boolean; connected: boolean; email: string | null; redirectUri: string | null }>("/sales/google/status");
+function GoogleSheetsConnection({ canEdit }: { canEdit: boolean }) {
+  const { data, error, loading, reload } = useApiData<{ configured: boolean; connected: boolean; email: string | null; redirectUri: string | null }>(canEdit ? "/sales/google/status" : null);
   const [busy, setBusy] = useState(false);
   const [connectError, setConnectError] = useState("");
   async function connect() {
@@ -106,12 +106,12 @@ function GoogleSheetsConnection() {
       <div>
         <h2 className="font-semibold">Google Sheets</h2>
         <p className="text-sm text-slate-600">Mittal Sales and Industrial Ajay · read-only</p>
-        <p className="mt-1 text-sm">{loading ? "Checking connection…" : data?.connected ? `Connected as ${data.email}` : data?.configured ? "Not connected" : "Backend OAuth settings are missing"}</p>
+        <p className="mt-1 text-sm">{!canEdit ? "An admin with the mis:settings permission must connect Google Sheets." : loading ? "Checking connection…" : data?.connected ? `Connected as ${data.email}` : data?.configured ? "Not connected" : "Backend OAuth settings are missing"}</p>
       </div>
-      <div className="flex gap-2">
+      {canEdit && <div className="flex gap-2">
         <Button onClick={reload} disabled={loading}>Refresh status</Button>
         <Button onClick={() => void connect()} disabled={busy || !data?.configured}>{busy ? "Opening Google…" : data?.connected ? "Reconnect" : "Connect Google Sheets"}</Button>
-      </div>
+      </div>}
     </div>
     {(error || connectError) && <p role="alert" className="mt-3 text-sm text-rose-700">{error || connectError}</p>}
   </Card></div>;
