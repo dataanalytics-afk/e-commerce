@@ -6,6 +6,7 @@ import { MisError } from "../mis/mis.errors.js";
 const SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly openid email";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const key = createHash("sha256").update(env.JWT_SECRET).digest();
+const connectionId = createHash("sha256").update(env.GOOGLE_OAUTH_REDIRECT_URI).digest("hex");
 let cachedToken: { value: string; expires: number } | null = null;
 
 export const oauthConfigured = () => Boolean(env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET && env.GOOGLE_OAUTH_REDIRECT_URI);
@@ -25,10 +26,29 @@ function decrypt(value: string) {
   return Buffer.concat([decipher.update(parts[2]), decipher.final()]).toString("utf8");
 }
 
+type StoredConnection = { connected_email: string; encrypted_refresh_token: string };
+async function storedConnection(): Promise<StoredConnection | null> {
+  const current = await pool.query<StoredConnection>("SELECT connected_email, encrypted_refresh_token FROM google_sheets_oauth_connections WHERE connection_id = $1", [connectionId]);
+  if (current.rowCount) return current.rows[0];
+  // Preserve a pre-upgrade connection only in the environment whose key can read it.
+  const legacy = await pool.query<StoredConnection>("SELECT connected_email, encrypted_refresh_token FROM google_sheets_oauth WHERE id = 1");
+  if (!legacy.rowCount) return null;
+  try { decrypt(legacy.rows[0].encrypted_refresh_token); }
+  catch { return null; }
+  await pool.query(`INSERT INTO google_sheets_oauth_connections (connection_id, encrypted_refresh_token, connected_email)
+    VALUES ($1, $2, $3) ON CONFLICT (connection_id) DO NOTHING`, [connectionId, legacy.rows[0].encrypted_refresh_token, legacy.rows[0].connected_email]);
+  return legacy.rows[0];
+}
+
 export async function googleConnectionStatus() {
   if (!oauthConfigured()) return { configured: false, connected: false, email: null, redirectUri: null };
-  const result = await pool.query<{ connected_email: string }>("SELECT connected_email FROM google_sheets_oauth WHERE id = 1");
-  return { configured: true, connected: Boolean(result.rowCount), email: result.rows[0]?.connected_email ?? null, redirectUri: env.GOOGLE_OAUTH_REDIRECT_URI };
+  const stored = await storedConnection();
+  let connected = Boolean(stored);
+  if (connected) {
+    try { decrypt(stored!.encrypted_refresh_token); }
+    catch { connected = false; }
+  }
+  return { configured: true, connected, email: connected ? stored!.connected_email : null, redirectUri: env.GOOGLE_OAUTH_REDIRECT_URI };
 }
 
 export async function googleAuthorizationUrl(userId: string) {
@@ -59,18 +79,18 @@ export async function finishGoogleAuthorization(code: string, state: string) {
   if (!profileResponse.ok || !profile.email_verified || profile.email?.toLowerCase() !== env.GOOGLE_OAUTH_ALLOWED_EMAIL.toLowerCase()) {
     throw new MisError(`Sign in with ${env.GOOGLE_OAUTH_ALLOWED_EMAIL} to connect these sheets`, 403);
   }
-  await pool.query(`INSERT INTO google_sheets_oauth (id, encrypted_refresh_token, connected_email) VALUES (1, $1, $2)
-    ON CONFLICT (id) DO UPDATE SET encrypted_refresh_token = EXCLUDED.encrypted_refresh_token, connected_email = EXCLUDED.connected_email, connected_at = now()`, [encrypt(tokens.refresh_token), profile.email]);
+  await pool.query(`INSERT INTO google_sheets_oauth_connections (connection_id, encrypted_refresh_token, connected_email) VALUES ($1, $2, $3)
+    ON CONFLICT (connection_id) DO UPDATE SET encrypted_refresh_token = EXCLUDED.encrypted_refresh_token, connected_email = EXCLUDED.connected_email, connected_at = now()`, [connectionId, encrypt(tokens.refresh_token), profile.email]);
   cachedToken = { value: tokens.access_token, expires: Date.now() + 50 * 60_000 };
 }
 
 export async function oauthAccessToken(): Promise<string> {
   if (cachedToken && cachedToken.expires > Date.now()) return cachedToken.value;
   if (!oauthConfigured()) throw new MisError("Google Sheets OAuth is not configured", 503);
-  const stored = await pool.query<{ encrypted_refresh_token: string }>("SELECT encrypted_refresh_token FROM google_sheets_oauth WHERE id = 1");
-  if (!stored.rowCount) throw new MisError("Connect Google Sheets from CRM Settings", 503);
+  const stored = await storedConnection();
+  if (!stored) throw new MisError("Connect Google Sheets from CRM Settings", 503);
   let refreshToken: string;
-  try { refreshToken = decrypt(stored.rows[0].encrypted_refresh_token); }
+  try { refreshToken = decrypt(stored.encrypted_refresh_token); }
   catch { throw new MisError("Google connection cannot be decrypted. Reconnect it from CRM Settings.", 503); }
   const response = await fetch(TOKEN_URL, {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },

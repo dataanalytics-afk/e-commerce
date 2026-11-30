@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
 import { today } from "../mis/mis.dates.js";
-import { cellText, cellToDay, parseAmount, readTab, type Cell } from "./google-sheets.client.js";
+import { cellText, cellToDay, listTabs, parseAmount, readTab, type Cell } from "./google-sheets.client.js";
 
 /**
  * Port of MittalSales.gs (read-only). Same column aliases, payment rules and
@@ -156,6 +156,11 @@ function toOrder(r: Cell[], cm: Record<Field, number>): MittalOrder {
 export async function getMittalOrders(force = false) {
   const raw = await readMittal(force);
   return raw.rows.map((r) => toOrder(r, raw.cm));
+}
+
+export async function getMittalTabs() {
+  const tabs = await listTabs(env.MITTAL_SPREADSHEET_ID);
+  return { activeTab: env.MITTAL_SHEET_NAME, tabs: tabs.map(({ name }) => name) };
 }
 
 const prefRank = (name: string) => {

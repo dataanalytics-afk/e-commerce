@@ -7,7 +7,7 @@ import { validationFailed } from "../mis/mis.validator.js";
 import { MisError } from "../mis/mis.errors.js";
 import { getCustomerVisitDetails, getCustomerVisits } from "./customer-visits.service.js";
 import { getIndustrialTab, getIndustrialTabs } from "./industrial.service.js";
-import { getMittalDashboard } from "./mittal.service.js";
+import { getMittalDashboard, getMittalTabs } from "./mittal.service.js";
 import { finishGoogleAuthorization, googleAuthorizationUrl, googleConnectionStatus } from "./google-oauth.service.js";
 import { sendPerformanceEmail } from "./performance-email.js";
 import { getSalesPerformance } from "./performance.service.js";
@@ -58,6 +58,13 @@ router.get(
   "/status",
   handle(async (_req, res) => {
     res.json({ success: true, data: { googleSheetsConfigured, today: today() } });
+  }),
+);
+
+router.get(
+  "/mittal/tabs",
+  handle(async (_req, res) => {
+    res.json({ success: true, data: await getMittalTabs() });
   }),
 );
 

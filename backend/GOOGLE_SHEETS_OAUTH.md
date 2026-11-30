@@ -32,4 +32,6 @@ Deploy the backend and CRM. Backend startup automatically applies `0022_google_s
 3. Sign into Google as `data.analytics@oltimo.co.in` and approve read-only Sheets access.
 4. Close the success tab, refresh CRM Settings, then open **Mittal sales** and **Industrial Ajay**. Their existing Refresh buttons force a sheet read.
 
-The consent callback accepts a single-use state that expires after ten minutes. The refresh token is encrypted in PostgreSQL and never sent to the browser. If the Google account revokes consent, reconnect from Settings. The integration does not require the service account created earlier; that account can be left without a key.
+The consent callback accepts a single-use state that expires after ten minutes. The refresh token is encrypted in PostgreSQL and never sent to the browser. Local and production redirects keep separate connections even if they use the same database. Connect once in each environment. If the Google account revokes consent, reconnect from Settings. The integration does not require the service account created earlier; that account can be left without a key.
+
+Mittal Sales totals use only the configured `pending order new` worksheet tab. The CRM lists the other worksheet names for reference without adding them to the sales figures. Industrial Ajay lists its permitted tabs and calculates totals for the currently selected tab.
