@@ -1,12 +1,11 @@
-# Oltimo commerce and operations
+# Oltimo commerce
 
-This repository contains the Oltimo storefront, commerce API, and CRM. Work on the storefront and API lives in `frontend/` and `backend/`; the CRM lives in `crm/` and shares the API.
+This Git repository contains the Oltimo storefront and commerce API. The CRM is a separate sibling Git repository at `../crm/` in the local workspace and calls this API.
 
 | Folder | Stack | Local port |
 | --- | --- | --- |
 | `frontend/` | Next.js 16, React, Tailwind | 3000 |
 | `backend/` | Express, PostgreSQL, Drizzle | 5000 |
-| `crm/` | Next.js | 3001 |
 
 ## Run locally
 
@@ -51,6 +50,6 @@ The API provides `/api/v1/health` for process liveness and `/api/v1/ready` for d
 - [Phase 6 admin panel](PHASE_6_ADMIN.md)
 - [Phase 7 SEO](PHASE_7_SEO.md)
 - [Storefront guide](frontend/README.md)
-- [CRM guide](crm/README.md)
+- CRM setup: the sibling `../crm/` folder in the local workspace, or the separate [crm-frontend repository](https://github.com/dataanalytics-afk/crm-frontend).
 
 Customer authentication currently uses email and password; email OTP is not implemented. The imported legacy catalogue has 23 lubricant listings. Battery and tyre data and full old-site redirects still need verified source information.
