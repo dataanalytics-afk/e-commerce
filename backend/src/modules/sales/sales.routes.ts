@@ -4,9 +4,11 @@ import { googleSheetsConfigured } from "../../config/env.js";
 import { authenticate, requirePermission } from "../../middlewares/auth.middleware.js";
 import { isValidDay, today } from "../mis/mis.dates.js";
 import { validationFailed } from "../mis/mis.validator.js";
+import { MisError } from "../mis/mis.errors.js";
 import { getCustomerVisitDetails, getCustomerVisits } from "./customer-visits.service.js";
 import { getIndustrialTab, getIndustrialTabs } from "./industrial.service.js";
 import { getMittalDashboard } from "./mittal.service.js";
+import { finishGoogleAuthorization, googleAuthorizationUrl, googleConnectionStatus } from "./google-oauth.service.js";
 import { sendPerformanceEmail } from "./performance-email.js";
 import { getSalesPerformance } from "./performance.service.js";
 
@@ -27,7 +29,30 @@ const force = z
   .transform((v) => v === "1" || v === "true");
 
 const router = Router();
+// Google's callback has no CRM bearer token. A short-lived, single-use state
+// created by an authenticated admin request authorizes only this callback.
+router.get("/google/callback", handle(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const q = z.object({ code: z.string().min(1), state: z.string().min(1) }).safeParse(req.query);
+  if (!q.success) return void res.status(400).type("text/plain").send("Google connection was cancelled or invalid. Return to CRM Settings.");
+  try {
+    await finishGoogleAuthorization(q.data.code, q.data.state);
+    res.type("text/html").send("<!doctype html><title>Google Sheets connected</title><p>Google Sheets connected. You can close this tab and refresh the CRM.</p>");
+  } catch (error) {
+    res.status(error instanceof MisError ? error.statusCode : 502).type("text/plain").send(error instanceof Error ? error.message : "Google connection failed");
+  }
+}));
 router.use(authenticate, requirePermission("sales:read"));
+
+router.get("/google/status", requirePermission("mis:settings"), handle(async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, data: await googleConnectionStatus() });
+}));
+
+router.post("/google/connect", requirePermission("mis:settings"), handle(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, data: { url: await googleAuthorizationUrl(req.user!.id) } });
+}));
 
 router.get(
   "/status",

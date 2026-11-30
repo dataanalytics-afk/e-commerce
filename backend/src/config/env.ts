@@ -84,6 +84,10 @@ const envSchema = z.object({
   GOOGLE_SA_EMAIL: z.string().default(""),
   /** Its private key (the "private_key" from the JSON key file; \n escapes are fine) */
   GOOGLE_SA_PRIVATE_KEY: z.string().default(""),
+  GOOGLE_OAUTH_CLIENT_ID: z.string().default(""),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().default(""),
+  GOOGLE_OAUTH_REDIRECT_URI: z.string().default(""),
+  GOOGLE_OAUTH_ALLOWED_EMAIL: z.string().email().default("data.analytics@oltimo.co.in"),
   MITTAL_SPREADSHEET_ID: z.string().default("1_g4UlzImfj209Sos4as5UqPFAoKWYa_C_vsBdnK-SpY"),
   MITTAL_SHEET_NAME: z.string().default("pending order new"),
   INDUSTRIAL_SPREADSHEET_ID: z.string().default("1Ha3G-ChRF_ZTb6HHGIaVrLt_1Tn4gjo2jtm1us-l14g"),
@@ -102,4 +106,7 @@ export const mailConfigured = Boolean(
   (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS),
 );
 
-export const googleSheetsConfigured = Boolean(env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY);
+export const googleSheetsConfigured = Boolean(
+  (env.GOOGLE_SA_EMAIL && env.GOOGLE_SA_PRIVATE_KEY) ||
+  (env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET && env.GOOGLE_OAUTH_REDIRECT_URI),
+);

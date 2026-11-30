@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { env, googleSheetsConfigured } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
 import { MisError } from "../mis/mis.errors.js";
+import { oauthAccessToken, oauthConfigured } from "./google-oauth.service.js";
 
 /**
  * Read-only Google Sheets access with a service account (no Google SDK needed:
@@ -31,6 +32,7 @@ function assertConfigured() {
 
 async function accessToken(): Promise<string> {
   assertConfigured();
+  if (oauthConfigured()) return oauthAccessToken();
   if (token && token.exp - 60_000 > Date.now()) return token.value;
 
   const now = Math.floor(Date.now() / 1000);
