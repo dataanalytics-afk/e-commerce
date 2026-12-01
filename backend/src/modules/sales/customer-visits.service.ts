@@ -30,10 +30,14 @@ function period(toDayStr: string, days: number) {
   return { days: d, from, to: toDayStr, fromEpoch: dayStart(from), toEpoch: dayEnd(toDayStr) };
 }
 
-export async function getCustomerVisits(toDayStr: string, days: number, force = false) {
+export async function getCustomerVisits(toDayStr: string, days: number, force = false, employee = "") {
   if (!isValidDay(toDayStr) || toDayStr > today()) throw new MisError("Invalid date", 400);
   const p = period(toDayStr, days);
   const [{ records, loadedAt, fromDay }, customerList] = await Promise.all([getTaskHistory(force), getCustomerList(force)]);
+  const selectedEmployee = employee.trim().toLocaleLowerCase();
+  const salespeople = [...new Set(records
+    .filter((r) => r.done && r.ts >= p.fromEpoch && r.ts <= p.toEpoch && r.employee.trim())
+    .map((r) => r.employee.trim()))].sort((a, b) => a.localeCompare(b));
 
   let oldest = 0;
   let newest = 0;
@@ -54,6 +58,7 @@ export async function getCustomerVisits(toDayStr: string, days: number, force = 
     if (!key || IGNORE_NAMES.has(key)) continue;
     if (r.ts > (lastByName.get(key) ?? 0)) lastByName.set(key, r.ts);
     if (r.customerIden && r.ts > (lastByIden.get(r.customerIden) ?? 0)) lastByIden.set(r.customerIden, r.ts);
+    if (selectedEmployee && r.employee.trim().toLocaleLowerCase() !== selectedEmployee) continue;
     if (r.ts < p.fromEpoch) continue;
 
     let c = map.get(key);
@@ -132,17 +137,20 @@ export async function getCustomerVisits(toDayStr: string, days: number, force = 
     activeCustomers: activeCount,
     trackolapCustomers: customerList.length,
     customers,
+    salespeople,
     notVisited,
   };
 }
 
 /** Date-wise visits of one customer in the period (never triggers a refetch) */
-export async function getCustomerVisitDetails(key: string, toDayStr: string, days: number) {
+export async function getCustomerVisitDetails(key: string, toDayStr: string, days: number, employee = "") {
   if (!isValidDay(toDayStr)) throw new MisError("Invalid date", 400);
   const p = period(toDayStr, days);
   const { records } = await getTaskHistory(false);
+  const selectedEmployee = employee.trim().toLocaleLowerCase();
   return records
-    .filter((r) => r.done && r.ts >= p.fromEpoch && r.ts <= p.toEpoch && nameKey(r.customerName) === key)
+    .filter((r) => r.done && r.ts >= p.fromEpoch && r.ts <= p.toEpoch && nameKey(r.customerName) === key
+      && (!selectedEmployee || r.employee.trim().toLocaleLowerCase() === selectedEmployee))
     .sort((a, b) => b.ts - a.ts)
     .map((r) => ({
       ts: r.ts,

@@ -119,19 +119,19 @@ router.post(
 router.get(
   "/customer-visits",
   handle(async (req, res) => {
-    const q = z.object({ date: day, days: z.coerce.number().int().default(90), force }).safeParse(req.query);
+    const q = z.object({ date: day, days: z.coerce.number().int().default(90), employee: z.string().trim().max(120).optional(), force }).safeParse(req.query);
     if (!q.success) return void res.status(400).json(validationFailed(q.error.issues));
-    res.json({ success: true, data: await getCustomerVisits(q.data.date, q.data.days, q.data.force) });
+    res.json({ success: true, data: await getCustomerVisits(q.data.date, q.data.days, q.data.force, q.data.employee) });
   }),
 );
 
 router.get(
   "/customer-visits/:key",
   handle(async (req, res) => {
-    const q = z.object({ date: day, days: z.coerce.number().int().default(90) }).safeParse(req.query);
+    const q = z.object({ date: day, days: z.coerce.number().int().default(90), employee: z.string().trim().max(120).optional() }).safeParse(req.query);
     const key = String(req.params.key).toLowerCase().replace(/[^a-z0-9]/g, "");
     if (!q.success || !key) return void res.status(400).json(validationFailed(q.success ? [] : q.error.issues));
-    res.json({ success: true, data: await getCustomerVisitDetails(key, q.data.date, q.data.days) });
+    res.json({ success: true, data: await getCustomerVisitDetails(key, q.data.date, q.data.days, q.data.employee) });
   }),
 );
 
