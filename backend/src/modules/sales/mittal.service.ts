@@ -1,5 +1,6 @@
 import { env } from "../../config/env.js";
 import { today } from "../mis/mis.dates.js";
+import { MisError } from "../mis/mis.errors.js";
 import { cellText, cellToDay, listTabs, parseAmount, readTab, type Cell } from "./google-sheets.client.js";
 
 /**
@@ -161,6 +162,27 @@ export async function getMittalOrders(force = false) {
 export async function getMittalTabs() {
   const tabs = await listTabs(env.MITTAL_SPREADSHEET_ID);
   return { activeTab: env.MITTAL_SHEET_NAME, tabs: tabs.map(({ name }) => name) };
+}
+
+const tabCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof loadMittalTab>> }>();
+async function loadMittalTab(name: string) {
+  const values = await readTab(env.MITTAL_SPREADSHEET_ID, name, true);
+  const width = values.reduce((max, row) => Math.max(max, row.length), 0);
+  const headers = Array.from({ length: width }, (_, i) => cellText(values[0]?.[i] ?? null) || `Column ${i + 1}`);
+  const rows = values.slice(1).filter((row) => row.some((cell) => cellText(cell) !== ""))
+    .map((row) => Array.from({ length: width }, (_, i) => cellText(row[i] ?? null)));
+  return { tabName: name, headers, rows, rowCount: rows.length, lastUpdated: new Date().toISOString() };
+}
+
+/** Read a tab selected from Google's live tab list; never trust arbitrary tab names. */
+export async function getMittalTab(name: string, force = false) {
+  const { tabs } = await getMittalTabs();
+  if (!tabs.includes(name)) throw new MisError("Sheet tab not found", 404);
+  const cached = tabCache.get(name);
+  if (!force && cached && Date.now() - cached.at < CACHE_MS) return cached.value;
+  const value = await loadMittalTab(name);
+  tabCache.set(name, { at: Date.now(), value });
+  return value;
 }
 
 const prefRank = (name: string) => {

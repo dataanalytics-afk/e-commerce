@@ -7,7 +7,7 @@ import { validationFailed } from "../mis/mis.validator.js";
 import { MisError } from "../mis/mis.errors.js";
 import { getCustomerVisitDetails, getCustomerVisits } from "./customer-visits.service.js";
 import { getIndustrialTab, getIndustrialTabs } from "./industrial.service.js";
-import { getMittalDashboard, getMittalTabs } from "./mittal.service.js";
+import { getMittalDashboard, getMittalTab, getMittalTabs } from "./mittal.service.js";
 import { finishGoogleAuthorization, googleAuthorizationUrl, googleConnectionStatus } from "./google-oauth.service.js";
 import { sendPerformanceEmail } from "./performance-email.js";
 import { getSalesPerformance } from "./performance.service.js";
@@ -65,6 +65,15 @@ router.get(
   "/mittal/tabs",
   handle(async (_req, res) => {
     res.json({ success: true, data: await getMittalTabs() });
+  }),
+);
+
+router.get(
+  "/mittal/tab",
+  handle(async (req, res) => {
+    const q = z.object({ tab: z.string().min(1).max(200), force }).safeParse(req.query);
+    if (!q.success) return void res.status(400).json(validationFailed(q.error.issues));
+    res.json({ success: true, data: await getMittalTab(q.data.tab, q.data.force) });
   }),
 );
 

@@ -34,4 +34,4 @@ Deploy the backend and CRM. Backend startup automatically applies `0022_google_s
 
 The consent callback accepts a single-use state that expires after ten minutes. The refresh token is encrypted in PostgreSQL and never sent to the browser. Local and production redirects keep separate connections even if they use the same database. Connect once in each environment. If the Google account revokes consent, reconnect from Settings. The integration does not require the service account created earlier; that account can be left without a key.
 
-Mittal Sales totals use only the configured `pending order new` worksheet tab. The CRM lists the other worksheet names for reference without adding them to the sales figures. Industrial Ajay lists its permitted tabs and calculates totals for the currently selected tab.
+Mittal Sales totals use only the configured `pending order new` worksheet tab. The CRM also lets users view the other worksheet tabs as read-only tables without adding them to sales figures. Industrial Ajay lists its permitted tabs and calculates totals for the currently selected tab.
