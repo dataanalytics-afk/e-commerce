@@ -96,7 +96,7 @@ export type MittalOrder = {
   previousPendingAmount: number;
   previousPendingPaid: boolean;
   paymentReceived: number;
-  outstanding: number;
+  outstanding: number | null;
   approval: string;
   remarks: string;
   currentStatus: string;
@@ -147,7 +147,7 @@ function toOrder(r: Cell[], cm: Record<Field, number>): MittalOrder {
     previousPendingAmount: round2(prevAmt),
     previousPendingPaid: prevPaid,
     paymentReceived: round2(paymentReceived),
-    outstanding: round2(parseAmount(g("outstanding"))),
+    outstanding: cm.outstanding < 0 || cellText(g("outstanding")) === "" ? null : round2(parseAmount(g("outstanding"))),
     approval: cellText(g("approval")),
     remarks: cellText(g("remarks")),
     currentStatus: cellText(g("current_status")),
@@ -211,7 +211,7 @@ export async function getMittalDashboard(force = false) {
 
   for (const o of orders) {
     totalVal += o.orderValue;
-    totalOut += o.outstanding;
+    totalOut += o.outstanding ?? 0;
     totalPay += o.paymentReceived;
     if (o.customer) {
       cwVal += o.orderValue;
@@ -229,7 +229,7 @@ export async function getMittalDashboard(force = false) {
     }
     e.totalOrders++;
     e.totalOrderValue += o.orderValue;
-    e.outstandingAmount += o.outstanding;
+    e.outstandingAmount += o.outstanding ?? 0;
     e.paymentReceived += o.paymentReceived;
     if (o.dateISO === t) e.todaysOrders++;
     if (/^(dispatched|shipped|delivered)$/i.test(o.dispatchStatus)) e.dispatchCount++;
@@ -278,7 +278,7 @@ export async function getMittalDashboard(force = false) {
       totalOrders: orders.length,
       totalOrderValue: round2(totalVal),
       customerWiseSale: round2(cwVal),
-      outstandingAmount: round2(totalOut),
+      outstandingAmount: orders.some((o) => o.outstanding !== null) ? round2(totalOut) : null,
       paymentsReceived: round2(totalPay),
       todaysDispatch,
       todaysOrders,
@@ -291,6 +291,7 @@ export async function getMittalDashboard(force = false) {
       .map(([status, count]) => ({ status, count }))
       .sort((a, b) => b.count - a.count),
     orders,
+    today: t,
     lastUpdated: new Date().toISOString(),
   };
 }

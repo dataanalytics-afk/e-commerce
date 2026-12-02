@@ -54,16 +54,18 @@ function findColumns(headers: string[]) {
   if (date < 0) date = U.findIndex((h) => h.includes("DATE"));
 
   const custRe = /CUSTOMER|PARTY|CLIENT|ACCOUNT|SHOP|NAME/;
-  const skipCust = /SALESMAN|SALES MAN|EMPLOYEE|REPRESENTATIVE|DATE|MONTH|REMARK|PRODUCT|CONTACT/;
+  const skipCust = /SALESMAN|SALES MAN|EMPLOYEE|REPRESENTATIVE|DATE|MONTH|REMARK|PRODUCT|CONTACT|TYPE|STATUS/;
   // prefer an explicit customer/party column over a generic "NAME"
   let customer = U.findIndex((h) => /CUSTOMER|PARTY|CLIENT/.test(h) && !skipCust.test(h));
   if (customer < 0) customer = U.findIndex((h) => custRe.test(h) && !skipCust.test(h));
 
-  let sale = -1;
-  for (const pat of ["SALE", "AMOUNT", "VALUE", "TOTAL", "BILL", "INVOICE", "RECEIVED"]) {
-    sale = U.findIndex((h) => h.includes(pat) && !IGNORE_SALE_COLS.test(h) && !/\bQTY\b|QUANTITY/.test(h));
-    if (sale >= 0) break;
-  }
+  const isSale = (h: string) =>
+    !IGNORE_SALE_COLS.test(h) &&
+    !/SALESMAN|SALES MAN|SALES PERSON|PAYMENT|RECEIVED|PENDING|OUTSTANDING|DUE|BALANCE|\bQTY\b|QUANTITY|DATE|STATUS/.test(h) &&
+    /\b(SALES?|ORDER VALUE|BILL AMOUNT|INVOICE AMOUNT|INVOICE VALUE|TOTAL AMOUNT|TOTAL VALUE)\b/.test(h);
+  const preferred = ["TOTAL SALE", "TOTAL SALES", "SALES", "SALE", "ORDER VALUE", "BILL AMOUNT", "INVOICE AMOUNT", "INVOICE VALUE", "TOTAL AMOUNT", "TOTAL VALUE"];
+  let sale = preferred.map((h) => U.indexOf(h)).find((i) => i >= 0) ?? -1;
+  if (sale < 0) sale = U.findIndex(isSale);
   return { date, customer, sale };
 }
 
