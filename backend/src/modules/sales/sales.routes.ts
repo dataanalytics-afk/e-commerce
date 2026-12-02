@@ -105,6 +105,15 @@ router.get(
 );
 
 router.get(
+  "/industrial-lalit",
+  handle(async (req, res) => {
+    const q = z.object({ force }).safeParse(req.query);
+    if (!q.success) return void res.status(400).json(validationFailed(q.error.issues));
+    res.json({ success: true, data: await getIndustrialTab("Payment Status (Lalit Mohan)", q.data.force) });
+  }),
+);
+
+router.get(
   "/performance",
   handle(async (req, res) => {
     const q = z.object({ date: day, force }).safeParse(req.query);
