@@ -146,7 +146,7 @@ function toOrder(r: Cell[], cm: Record<Field, number>): MittalOrder {
     previousPendingAmount: round2(prevAmt),
     previousPendingPaid: prevPaid,
     paymentReceived: round2(paymentReceived),
-    outstanding: round2(paymentReceived - orderValue),
+    outstanding: round2(orderValue - paymentReceived),
     approval: cellText(g("approval")),
     remarks: cellText(g("remarks")),
     currentStatus: cellText(g("current_status")),
