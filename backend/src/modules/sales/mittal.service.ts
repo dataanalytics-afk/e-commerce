@@ -29,7 +29,6 @@ const COL_MAP: Record<string, string[]> = {
     "PREVIOUS PENDING PAYMENT", "PREVIOUS PENDING", "PENDING PAYMENT", "PREVIOUS PAYMENT", "PREVIOUS PENDING AMOUNT",
   ],
   payment_received: ["PAYMENT RECEIVED AT THE TIME OF DELIVERY", "PAYMENT RECEIVED", "AMOUNT RECEIVED"],
-  outstanding: ["OUTSTANDING"],
   approval: ["APPROVAL"],
   remarks: ["REMARKS", "REMARK"],
   current_status: ["CURRENT STATUS"],
@@ -96,7 +95,7 @@ export type MittalOrder = {
   previousPendingAmount: number;
   previousPendingPaid: boolean;
   paymentReceived: number;
-  outstanding: number | null;
+  outstanding: number;
   approval: string;
   remarks: string;
   currentStatus: string;
@@ -147,7 +146,7 @@ function toOrder(r: Cell[], cm: Record<Field, number>): MittalOrder {
     previousPendingAmount: round2(prevAmt),
     previousPendingPaid: prevPaid,
     paymentReceived: round2(paymentReceived),
-    outstanding: cm.outstanding < 0 || cellText(g("outstanding")) === "" ? null : round2(parseAmount(g("outstanding"))),
+    outstanding: round2(paymentReceived - orderValue),
     approval: cellText(g("approval")),
     remarks: cellText(g("remarks")),
     currentStatus: cellText(g("current_status")),
@@ -211,7 +210,7 @@ export async function getMittalDashboard(force = false) {
 
   for (const o of orders) {
     totalVal += o.orderValue;
-    totalOut += o.outstanding ?? 0;
+    totalOut += o.outstanding;
     totalPay += o.paymentReceived;
     if (o.customer) {
       cwVal += o.orderValue;
@@ -229,7 +228,7 @@ export async function getMittalDashboard(force = false) {
     }
     e.totalOrders++;
     e.totalOrderValue += o.orderValue;
-    e.outstandingAmount += o.outstanding ?? 0;
+    e.outstandingAmount += o.outstanding;
     e.paymentReceived += o.paymentReceived;
     if (o.dateISO === t) e.todaysOrders++;
     if (/^(dispatched|shipped|delivered)$/i.test(o.dispatchStatus)) e.dispatchCount++;
@@ -278,7 +277,7 @@ export async function getMittalDashboard(force = false) {
       totalOrders: orders.length,
       totalOrderValue: round2(totalVal),
       customerWiseSale: round2(cwVal),
-      outstandingAmount: orders.some((o) => o.outstanding !== null) ? round2(totalOut) : null,
+      outstandingAmount: round2(totalOut),
       paymentsReceived: round2(totalPay),
       todaysDispatch,
       todaysOrders,
