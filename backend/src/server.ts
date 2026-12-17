@@ -3,13 +3,14 @@ import { env } from "./config/env.js";
 import { startMisScheduler, stopMisScheduler } from "./modules/mis/jobs.service.js";
 import { processOrderNotifications } from "./modules/orders/notifications.service.js";
 import { expireUnpaidOnlineOrders } from "./modules/orders/orders.service.js";
-import { pool } from "./config/database.js";
+import {  pool } from "./config/database.js";
 
 
  
 const server = app.listen(env.PORT, () => {
     console.log(`Server is running on port ${env.PORT}`);
     console.log(`Health: http://localhost:${env.PORT}/api/v1/health`);
+
 
     if (env.RENDER_EXTERNAL_URL) {
         scheduleKeepAlive();

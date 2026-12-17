@@ -108,3 +108,11 @@ export function requirePermission(...required: string[]): RequestHandler {
     }
   };
 }
+
+/** Admin-only gate: valid JWT + role:manage (same as /api/v1/admin). */
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  void authenticate(req, res, (err?: unknown) => {
+    if (err) return next(err);
+    requirePermission("role:manage")(req, res, next);
+  });
+};

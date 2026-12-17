@@ -8,7 +8,7 @@ import type { Db } from './types.js';
 
 export * from './schema.js';
 export { getConfig } from './config.js';
-export type { Db } from './types.js';
+// export type { Db } from './types.js';
 
 type Opts = {
   /** Apna admin auth middleware (e.g. requireAdmin). Na do to ATTENDANCE_API_KEY se x-api-key chalega */

@@ -1,11 +1,15 @@
 
+import { mountAttendance } from "./modules/attendance/index.js";
+import { db, pool } from "./config/database.js";           // db aur pool dono yahin se
+import { requireAdmin } from "./middlewares/auth.middleware.js";
+
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 
 import { corsOrigins, env } from "./config/env.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
-
 
 import authRoutes from "./modules/auth/auth.routes.js";
 import productRoutes from "./modules/products/products.routes.js";
@@ -42,6 +46,7 @@ app.use(
 );
 
 app.use(httpLogger);
+mountAttendance(app, db, { apiAuth: requireAdmin });
 
 // Razorpay signs exact request bytes. Mount before JSON parsing.
 app.post("/api/v1/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "256kb" }), razorpayWebhookController);
@@ -82,4 +87,8 @@ app.use("/api/v1/sales", salesRoutes);
 app.use("/api/v1/enquiries", enquiryRoutes);
 app.use("/api/v1/admin", commerceAdminRoutes);
 
+
+
 app.use(errorMiddleware);
+
+
