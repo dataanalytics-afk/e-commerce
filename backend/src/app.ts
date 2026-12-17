@@ -25,7 +25,6 @@ import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
 import { razorpayWebhookController } from "./modules/orders/payments.controller.js";
 import { adminAuditMiddleware } from "./middlewares/admin-audit.middleware.js";
 import commerceAdminRoutes from "./modules/admin/commerce.routes.js";
-import { pool } from "./config/database.js";
 import { logger } from "./config/logger.js";
 
 export const app = express();
