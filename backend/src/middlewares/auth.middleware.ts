@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 
 import { env } from "../config/env.js";
 import { db } from "../config/database.js";
-import { users } from "../modules/users/users.schema.js";
-import { rolesPermissions } from "../modules/roles/roles-permissions.schema.js";
-import { permissions } from "../modules/permissions/permissions.schema.js";
+import { users } from "../modules/common/users/users.schema.js";
+import { rolesPermissions } from "../modules/common/roles/roles-permissions.schema.js";
+import { permissions } from "../modules/common/permissions/permissions.schema.js";
+import { AppError } from "../shared/errors.js";
 
 export interface AuthUser {
   id: string;
@@ -22,15 +23,7 @@ declare global {
   }
 }
 
-export class AuthMiddlewareError extends Error {
-  constructor(
-    message: string,
-    public statusCode: number,
-  ) {
-    super(message);
-    this.name = "AuthMiddlewareError";
-  }
-}
+export class AuthMiddlewareError extends AppError {}
 
 /**
  * Verifies JWT and attaches user + permissions to req.user
@@ -108,11 +101,3 @@ export function requirePermission(...required: string[]): RequestHandler {
     }
   };
 }
-
-/** Admin-only gate: valid JWT + role:manage (same as /api/v1/admin). */
-export const requireAdmin: RequestHandler = (req, res, next) => {
-  void authenticate(req, res, (err?: unknown) => {
-    if (err) return next(err);
-    requirePermission("role:manage")(req, res, next);
-  });
-};

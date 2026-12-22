@@ -8,19 +8,24 @@
   "main": "./src/server.js",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/db/auto-migrate.js && node dist/server.js",
-    "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "npm run build && node dist/db/auto-migrate.js",
-    "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx src/db/seed/index.ts",
-    "db:apply": "tsx src/db/apply-sql.ts",
-    "catalog:prepare": "npm run build && node dist/scripts/old-site-products.js --prepare",
-    "catalog:images": "npm run build && node dist/scripts/old-site-products.js --images",
-    "catalog:report": "npm run build && node dist/scripts/old-site-products.js --report",
-    "catalog:apply": "npm run build && node dist/scripts/old-site-products.js --apply"
+    "dev": "tsx watch server.ts",
+    "dev:crm": "npm --prefix crm run dev",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix crm run build && npm --prefix web run build",
+    "start": "node web/dist/db/auto-migrate.js && node --import tsx server.ts",
+    "start:crm": "npm --prefix crm run start",
+    "start:web": "npm --prefix web run start",
+    "typecheck": "npm --prefix crm run typecheck && npm --prefix web run typecheck && tsc --noEmit -p tsconfig.combined.json",
+    "ci": "npm run typecheck && npm test",
+    "db:generate": "npm --prefix web run db:generate",
+    "db:migrate": "npm run build && node web/dist/db/auto-migrate.js",
+    "db:studio": "npm --prefix web run db:studio",
+    "db:seed": "npm --prefix web run db:seed",
+    "db:apply": "npm --prefix web run db:apply",
+    "catalog:prepare": "npm --prefix web run catalog:prepare",
+    "catalog:images": "npm --prefix web run catalog:images",
+    "catalog:report": "npm --prefix web run catalog:report",
+    "catalog:apply": "npm --prefix web run catalog:apply"
   },
   "directories": {
     "test": "tests"
@@ -29,7 +34,6 @@
   "dependencies": {
     "argon2": "^0.45.1",
     "cloudinary": "^2.11.0",
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.7",
     "drizzle-orm": "^0.45.4",
@@ -48,7 +52,6 @@
   },
   "devDependencies": {
     "@types/pdfkit": "^0.17.7",
-    "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",

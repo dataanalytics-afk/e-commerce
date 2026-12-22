@@ -54,8 +54,15 @@ async function run() {
     throw new Error("The Drizzle journal changed. Review its overlap with hand-written migrations before automatic startup.");
   }
   const files = readdirSync(folder).filter(name => /^\d{4}_[\w-]+\.sql$/.test(name)).sort();
-  const required = [...journalTags, "0002_refresh_tokens", "0003_product_media", ...Array.from({ length: 17 }, (_, index) => String(index + 4).padStart(4, "0"))];
-  for (const name of required) if (!files.some(file => file.startsWith(`${name}_`) || file === `${name}.sql`)) throw new Error(`Migration ${name} is missing`);
+  const numbers = [...new Set(files.map(file => Number(file.slice(0, 4))))].sort((a, b) => a - b);
+  if (numbers.length === 0 || numbers[0] !== 0) {
+    throw new Error("Migrations must start at 0000");
+  }
+  for (let i = 1; i < numbers.length; i++) {
+    if (numbers[i] !== numbers[i - 1] + 1) {
+      throw new Error(`Migration sequence gap between ${String(numbers[i - 1]).padStart(4, "0")} and ${String(numbers[i]).padStart(4, "0")}`);
+    }
+  }
 
   const client = new pg.Client({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 5_000 });
   await client.connect();

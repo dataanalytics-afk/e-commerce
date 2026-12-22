@@ -1,8 +1,7 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
-import { startMisScheduler, stopMisScheduler } from "./modules/mis/jobs.service.js";
-import { processOrderNotifications } from "./modules/orders/notifications.service.js";
-import { expireUnpaidOnlineOrders } from "./modules/orders/orders.service.js";
+import { startMisScheduler, stopMisScheduler } from "./jobs/mis.jobs.js";
+import { startOrdersScheduler, stopOrdersScheduler } from "./modules/website/orders/orders.scheduler.js";
 import {  pool } from "./config/database.js";
 
 
@@ -20,12 +19,8 @@ const server = app.listen(env.PORT, () => {
     }
 
     startMisScheduler();
-    void processOrderNotifications().catch(console.error);
-    void expireUnpaidOnlineOrders().catch(console.error);
+    startOrdersScheduler();
 });
-
-const notificationTimer = setInterval(() => { void processOrderNotifications().catch(console.error); }, 60_000);
-const expiryTimer = setInterval(() => { void expireUnpaidOnlineOrders().catch(console.error); }, 60_000);
 
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
 let keepAliveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -56,8 +51,7 @@ function gracefulShutdown(signal: string) {
     shuttingDown = true;
     if (keepAliveTimer) clearTimeout(keepAliveTimer);
     stopMisScheduler();
-    clearInterval(notificationTimer);
-    clearInterval(expiryTimer);
+    stopOrdersScheduler();
 
     server.close((error) => {
         if (error) console.error("Error while closing the server:", error);

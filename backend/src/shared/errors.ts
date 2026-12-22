@@ -1,0 +1,12 @@
+export class AppError extends Error {
+  constructor(
+    message: string,
+    public statusCode: number,
+    public code?: string,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+export class OrderError extends AppError {}

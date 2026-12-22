@@ -1,7 +1,5 @@
 
-import { mountAttendance } from "./modules/attendance/index.js";
-import { db, pool } from "./config/database.js";           // db aur pool dono yahin se
-import { requireAdmin } from "./middlewares/auth.middleware.js";
+import { pool } from "./config/database.js";
 
 
 import express from "express";
@@ -11,20 +9,22 @@ import helmet from "helmet";
 import { corsOrigins, env } from "./config/env.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 
-import authRoutes from "./modules/auth/auth.routes.js";
-import productRoutes from "./modules/products/products.routes.js";
-import categoryRoutes from "./modules/categories/categories.routes.js";
+import authRoutes from "./modules/common/auth/auth.routes.js";
+import roleRoutes from "./modules/common/roles/roles.routes.js";
+import userRoutes from "./modules/common/users/users.routes.js";
+import productRoutes from "./modules/website/products/products.routes.js";
+import categoryRoutes from "./modules/website/categories/categories.routes.js";
 import { httpLogger } from "./middlewares/http-logger.js";
-import uploadRoutes from "./modules/upload/upload.routes.js";
-import orderRoutes from "./modules/orders/orders.routes.js";
-import addressesRoutes from "./modules/addresses/addresses.routes.js"
-import subcategoryRoutes from "./modules/subcategories/subcategories.routes.js";
-import misRoutes from "./modules/mis/mis.routes.js";
-import salesRoutes from "./modules/sales/sales.routes.js";
-import enquiryRoutes from "./modules/enquiries/enquiries.routes.js";
-import { razorpayWebhookController } from "./modules/orders/payments.controller.js";
+import uploadRoutes from "./modules/common/upload/upload.routes.js";
+import orderRoutes from "./modules/website/orders/orders.routes.js";
+import addressesRoutes from "./modules/website/addresses/addresses.routes.js"
+import subcategoryRoutes from "./modules/website/subcategories/subcategories.routes.js";
+import misRoutes from "./modules/crm/mis/mis.routes.js";
+import salesRoutes from "./modules/crm/sales/sales.routes.js";
+import enquiryRoutes from "./modules/common/enquiries/enquiries.routes.js";
+import { razorpayWebhookController } from "./modules/website/orders/controllers/payments.controller.js";
 import { adminAuditMiddleware } from "./middlewares/admin-audit.middleware.js";
-import commerceAdminRoutes from "./modules/admin/commerce.routes.js";
+import commerceAdminRoutes from "./modules/website/admin/routes/commerce.routes.js";
 import { logger } from "./config/logger.js";
 
 export const app = express();
@@ -45,7 +45,6 @@ app.use(
 );
 
 app.use(httpLogger);
-mountAttendance(app, db, { apiAuth: requireAdmin });
 
 // Razorpay signs exact request bytes. Mount before JSON parsing.
 app.post("/api/v1/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "256kb" }), razorpayWebhookController);
@@ -74,7 +73,11 @@ app.get("/api/v1/ready", async (_req, res) => {
   }
 });
 
+
+
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/roles", roleRoutes);
+app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/subcategories", subcategoryRoutes);

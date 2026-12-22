@@ -3,11 +3,11 @@ import argon2 from "argon2";
 import { eq } from "drizzle-orm";
 
 import { db, pool } from "../../config/database.js";
-import { roles } from "../../modules/roles/roles.schema.js";
-import { permissions } from "../../modules/permissions/permissions.schema.js";
-import { rolesPermissions } from "../../modules/roles/roles-permissions.schema.js";
-import { users } from "../../modules/users/users.schema.js";
-import { categories } from "../../modules/categories/categories.schema.js";
+import { roles } from "../../modules/common/roles/roles.schema.js";
+import { permissions } from "../../modules/common/permissions/permissions.schema.js";
+import { rolesPermissions } from "../../modules/common/roles/roles-permissions.schema.js";
+import { users } from "../../modules/common/users/users.schema.js";
+import { categories } from "../../modules/website/categories/categories.schema.js";
 
 // ─────────────────────────────────────────────
 // Permissions
@@ -31,6 +31,7 @@ const PERMISSIONS = [
   "order:cancel",
 
   // Users
+  "user:create",
   "user:read",
   "user:update",
   "user:delete",
@@ -47,6 +48,7 @@ const PERMISSIONS = [
   "mis:settings",
   "mis:approve",
   "sales:read",
+  "sales:update",
 ] as const;
 
 // ─────────────────────────────────────────────
@@ -58,6 +60,36 @@ const ROLES = {
     "category:read",
     "order:read",
     "order:cancel",
+  ],
+  telecaller: [
+    "sales:read",
+    "sales:update",
+    "mis:read",
+    "product:read",
+    "category:read",
+  ],
+  salesperson: [
+    "sales:read",
+    "sales:update",
+    "mis:read",
+    "product:read",
+    "category:read",
+  ],
+  accounts: [
+    "mis:read",
+    "expense:update",
+    "mis:approve",
+    "order:read",
+  ],
+  hr: [
+    "user:create",
+    "user:read",
+    "user:update",
+    "mis:read",
+    "attendance:update",
+    "expense:update",
+    "mis:approve",
+    "sales:read",
   ],
   admin: [...PERMISSIONS], // admin gets everything
 } as const;
@@ -120,63 +152,51 @@ async function seed() {
       const permissionId = permissionMap.get(permName);
       if (!permissionId) continue;
 
-      // Check if already linked
-      const [existingLink] = await db
-        .select()
-        .from(rolesPermissions)
-        .where(
-          eq(rolesPermissions.roleId, roleId) &&
-            eq(rolesPermissions.permissionId, permissionId),
-        )
-        .limit(1);
-
-      // Better unique check (Drizzle doesn't support composite easily here)
-      // We'll use a try-catch or just insert and ignore conflict
-      try {
-        await db.insert(rolesPermissions).values({
-          roleId,
-          permissionId,
-        });
-      } catch {
-        // already exists — ignore
-      }
+      // Attach permission idempotently
+      await db
+        .insert(rolesPermissions)
+        .values({ roleId, permissionId })
+        .onConflictDoNothing();
     }
 
     console.log(`  ✓ Role "${roleName}" ready (${permNames.length} permissions)`);
   }
 
-  // 3. Seed default Admin user
+  // 3. Seed Admin user from env (skipped if absent or password < 12 chars)
   console.log("\n→ Seeding admin user...");
 
-  const adminEmail = "admin@example.com";
-  const adminPhone = "9999999999";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const adminPhone = process.env.SEED_ADMIN_PHONE?.trim() || "9999999999";
 
-  const [existingAdmin] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, adminEmail))
-    .limit(1);
-
-  if (existingAdmin) {
-    console.log("  ✓ Admin user already exists");
+  if (!adminEmail || !adminPassword || adminPassword.length < 12) {
+    console.log("  ↷ Skipped admin user (set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD with 12+ chars)");
   } else {
-    const adminRoleId = roleMap.get("admin");
-    if (!adminRoleId) throw new Error("Admin role not found");
+    const [existingAdmin] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
 
-    const passwordHash = await argon2.hash("Admin@123");
+    if (existingAdmin) {
+      console.log("  ✓ Admin user already exists");
+    } else {
+      const adminRoleId = roleMap.get("admin");
+      if (!adminRoleId) throw new Error("Admin role not found");
 
-    await db.insert(users).values({
-      firstName: "Super",
-      lastName: "Admin",
-      email: adminEmail,
-      phone: adminPhone,
-      roleId: adminRoleId,
-      passwordHash,
-    });
+      const passwordHash = await argon2.hash(adminPassword);
 
-    console.log("  ✓ Admin user created");
-    console.log("    Email   : admin@example.com");
-    console.log("    Password: Admin@123");
+      await db.insert(users).values({
+        firstName: "Super",
+        lastName: "Admin",
+        email: adminEmail,
+        phone: adminPhone,
+        roleId: adminRoleId,
+        passwordHash,
+      });
+
+      console.log(`  ✓ Admin user created (${adminEmail})`);
+    }
   }
 
   console.log("\n→ Seeding default categories...");

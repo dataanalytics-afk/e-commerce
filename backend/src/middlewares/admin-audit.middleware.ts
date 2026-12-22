@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { db } from "../config/database.js";
 import { logger } from "../config/logger.js";
-import { adminAudit } from "../modules/admin/audit.schema.js";
+import { adminAudit } from "../modules/website/admin/audit.schema.js";
 
 const auditedPrefixes = ["/api/v1/products", "/api/v1/categories", "/api/v1/subcategories", "/api/v1/orders", "/api/v1/enquiries"];
 

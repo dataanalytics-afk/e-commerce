@@ -151,10 +151,10 @@ async function apply() {
     throw new Error("Duplicate slugs or SKUs in reviewed products; no database changes made.");
   }
   const { db, pool } = await import("../config/database.js");
-  const { categories } = await import("../modules/categories/categories.schema.js");
-  const { products } = await import("../modules/products/products.schema.js");
-  const { productVariants } = await import("../modules/products/product-variants.schema.js");
-  const { productMedia } = await import("../modules/products/product-media.schema.js");
+  const { categories } = await import("../modules/website/categories/categories.schema.js");
+  const { products } = await import("../modules/website/products/products.schema.js");
+  const { productVariants } = await import("../modules/website/products/product-variants.schema.js");
+  const { productMedia } = await import("../modules/website/products/product-media.schema.js");
   try {
     await db.transaction(async tx => {
       let [category] = await tx.select().from(categories).where(eq(categories.slug, "lubricants")).limit(1);
