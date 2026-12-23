@@ -1,21 +1,19 @@
 import argon2 from "argon2";
+import { eq } from "drizzle-orm";
+import { db } from "../../../config/database.js";
+import { users } from "../users/users.schema.js";
+import { refreshTokens } from "./refresh-tokens.schema.js";
 import jwt from "jsonwebtoken";
 import { createHash, randomBytes } from "node:crypto";
 
 import { env } from "../../../config/env.js";
-import {
-  createUser,
-  findUserByEmail,
-  findUserByPhone,
-  findUserById,
-} from "../users/users.repository.js";
-import type { LoginInput, RegisterInput } from "./auth.validator.js";
-import { findRoleById, findRoleByName } from "../roles/roles.repository.js";
-import { logger } from "../../../config/logger.js";
+import { findEmployeeByCode, findEmployeeByUserId } from "../users/users.repository.js";
+import type { LoginInput } from "./auth.validator.js";
+import { findRoleById } from "../roles/roles.repository.js";
 import {
   createRefreshToken,
   findValidRefreshTokenByHash,
-  removeAllRefreshTokensForUser,
+
   revokeAllRefreshTokensForUser,
   revokeRefreshTokenByHash,
 } from "./refresh-tokens.repository.js";
@@ -76,7 +74,8 @@ function toPublicUser(
     id: string;
     firstName: string;
     lastName: string | null;
-    email: string;
+    email: string | null;
+    employeeCode: string;
     phone: string;
     roleId: string;
     createdAt: Date;
@@ -88,6 +87,7 @@ function toPublicUser(
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    employeeCode: user.employeeCode,
     phone: user.phone,
     roleId: user.roleId,
     role: roleName,
@@ -95,74 +95,13 @@ function toPublicUser(
   };
 }
 
-export async function register(
-  input: RegisterInput,
-  userAgent?: string,
-) {
-  const existingEmail = await findUserByEmail(input.email);
-  if (existingEmail) {
-    throw new AuthError("Email is already registered", 409);
-  }
-
-  const existingPhone = await findUserByPhone(input.phone);
-  if (existingPhone) {
-    throw new AuthError("Phone number is already registered", 409);
-  }
-
-  const customerRole = await findRoleByName("customer");
-  if (!customerRole) {
-    throw new AuthError("Default role not found. Please run seed.", 500);
-  }
-
-  const passwordHash = await argon2.hash(input.password);
-
-  try {
-    const user = await createUser({
-      firstName: input.firstName,
-      lastName: input.lastName,
-      email: input.email,
-      phone: input.phone,
-      roleId: customerRole.id,
-      passwordHash,
-    });
-
-    const role = await findRoleById(user.roleId);
-    if (!role) {
-      throw new AuthError("Role not found", 500);
-    }
-
-    const tokenUser: TokenUser = {
-      id: user.id,
-      roleId: user.roleId,
-      role: role.name,
-    };
-
-    const accessToken = createAccessToken(tokenUser);
-    const refreshToken = await issueRefreshToken(user.id, userAgent);
-
-    return {
-      user: toPublicUser(user, role.name),
-      accessToken,
-      refreshToken,
-    };
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "23505"
-    ) {
-      throw new AuthError("Email or phone already registered", 409);
-    }
-    throw error;
-  }
-}
 
 export async function login(input: LoginInput, userAgent?: string) {
-  const user = await findUserByEmail(input.email);
+  const employee = await findEmployeeByCode(input.employeeCode);
+  const user = employee?.user;
 
-  if (!user || !(await argon2.verify(user.passwordHash, input.password))) {
-    throw new AuthError("Invalid email or password", 401);
+  if (!user || user.userType !== "crm" || !(await argon2.verify(user.passwordHash, input.password))) {
+    throw new AuthError("Invalid employee code or password", 401);
   }
 
   const role = await findRoleById(user.roleId);
@@ -180,7 +119,7 @@ export async function login(input: LoginInput, userAgent?: string) {
   const refreshToken = await issueRefreshToken(user.id, userAgent);
 
   return {
-    user: toPublicUser(user, role.name),
+    user: toPublicUser({ ...user, employeeCode: employee.employeeCode }, role.name),
     accessToken,
     refreshToken,
   };
@@ -197,8 +136,9 @@ export async function refresh(rawRefreshToken: string, userAgent?: string) {
     throw new AuthError("Invalid or expired refresh token", 401);
   }
 
-  const user = await findUserById(stored.userId);
-  if (!user) {
+  const employee = await findEmployeeByUserId(stored.userId);
+  const user = employee?.user;
+  if (!user || user.userType !== "crm") {
     throw new AuthError("User not found", 401);
   }
 
@@ -232,12 +172,13 @@ export async function logout(rawRefreshToken: string) {
 }
 
 export async function getMe(userId: string) {
-  const user = await findUserById(userId);
-  if (!user) {
+  const employee = await findEmployeeByUserId(userId);
+  const user = employee?.user;
+  if (!user || user.userType !== "crm") {
     throw new AuthError("User not found", 401);
   }
   const role = await findRoleById(user.roleId);
-  return toPublicUser(user, role?.name ?? "customer");
+  return toPublicUser({ ...user, employeeCode: employee.employeeCode }, role?.name ?? "customer");
 }
 
 /**
@@ -246,4 +187,19 @@ export async function getMe(userId: string) {
 export async function logoutAll(userId: string) {
   await revokeAllRefreshTokensForUser(userId);
   return { success: true };
+}
+
+export async function changeAdminPassword(userId: string, currentPassword: string, newPassword: string) {
+  const employee = await findEmployeeByUserId(userId);
+  const user = employee?.user;
+  if (!user || user.userType !== "crm") throw new AuthError("Authentication required", 401);
+  const role = await findRoleById(user.roleId);
+  if (role?.name !== "admin") throw new AuthError("Only CRM administrators can change their password here", 403);
+  if (!(await argon2.verify(user.passwordHash, currentPassword))) throw new AuthError("Current password is incorrect", 400);
+  if (currentPassword === newPassword) throw new AuthError("Choose a different password", 400);
+  const passwordHash = await argon2.hash(newPassword);
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, userId));
+    await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
+  });
 }

@@ -6,7 +6,7 @@ import { createEmployee, listUsersWithRoles } from "./users.service.js";
 const createEmployeeSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
-  email: z.email().max(200),
+  employeeCode: z.string().trim().min(1).max(64),
   phone: z.string().trim().min(6).max(20),
   password: z.string().min(8).max(100),
   roleId: z.uuid(),

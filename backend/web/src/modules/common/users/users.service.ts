@@ -26,6 +26,7 @@ export async function listUsersWithRoles() {
       phone: users.phone,
       roleId: users.roleId,
       role: roles.name,
+      userType: users.userType,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -62,6 +63,7 @@ export async function createEmployee(
     email: input.email,
     phone: input.phone,
     roleId: role.id,
+    userType: "web",
     passwordHash,
   });
 

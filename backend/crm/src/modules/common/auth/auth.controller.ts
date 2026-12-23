@@ -1,18 +1,20 @@
 import type { RequestHandler } from "express";
+import { z } from "zod";
 
 import {
   loginSchema,
   logoutSchema,
   refreshSchema,
-  registerSchema,
+
 } from "./auth.validator.js";
 import {
   getMe,
   login,
+  changeAdminPassword,
   logout,
   logoutAll,
   refresh,
-  register,
+
 } from "./auth.service.js";
 
 function validationError(issues: { path: PropertyKey[]; message: string }[]) {
@@ -26,26 +28,6 @@ function validationError(issues: { path: PropertyKey[]; message: string }[]) {
   };
 }
 
-export const registerController: RequestHandler = async (req, res, next) => {
-  try {
-    const parsed = registerSchema.safeParse(req.body);
-
-    if (!parsed.success) {
-      res.status(400).json(validationError(parsed.error.issues));
-      return;
-    }
-
-    const result = await register(parsed.data, req.headers["user-agent"]);
-
-    res.status(201).json({
-      success: true,
-      message: "Account created successfully",
-      data: result,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 
 export const loginController: RequestHandler = async (req, res, next) => {
   try {
@@ -130,6 +112,22 @@ export const meController: RequestHandler = async (req, res, next) => {
 };
 
 /** Requires authenticate middleware — revokes all sessions for the user */
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(12).max(128),
+}).strict();
+
+export const changePasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) return void res.status(400).json(validationError(parsed.error.issues));
+    await changeAdminPassword(req.user!.id, parsed.data.currentPassword, parsed.data.newPassword);
+    res.json({ success: true, message: "Password changed. Sign in again." });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const logoutAllController: RequestHandler = async (req, res, next) => {
   try {
     if (!req.user) {

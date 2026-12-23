@@ -48,16 +48,22 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       throw new AuthMiddlewareError("Invalid or expired token", 401);
     }
 
+    const [user] = await db.select({ id: users.id, roleId: users.roleId, userType: users.userType })
+      .from(users).where(eq(users.id, payload.sub)).limit(1);
+    if (!user || user.userType !== "crm") {
+      throw new AuthMiddlewareError("Invalid or expired token", 401);
+    }
+
     // Load permissions for this role
     const userPermissions = await db
       .select({ name: permissions.name })
       .from(rolesPermissions)
       .innerJoin(permissions, eq(rolesPermissions.permissionId, permissions.id))
-      .where(eq(rolesPermissions.roleId, payload.roleId));
+      .where(eq(rolesPermissions.roleId, user.roleId));
 
     req.user = {
       id: payload.sub,
-      roleId: payload.roleId,
+      roleId: user.roleId,
       permissions: userPermissions.map((p) => p.name),
     };
 

@@ -76,7 +76,7 @@ function toPublicUser(
     id: string;
     firstName: string;
     lastName: string | null;
-    email: string;
+    email: string | null;
     phone: string;
     roleId: string;
     createdAt: Date;
@@ -123,6 +123,7 @@ export async function register(
       email: input.email,
       phone: input.phone,
       roleId: customerRole.id,
+      userType: "web",
       passwordHash,
     });
 
@@ -161,7 +162,7 @@ export async function register(
 export async function login(input: LoginInput, userAgent?: string) {
   const user = await findUserByEmail(input.email);
 
-  if (!user || !(await argon2.verify(user.passwordHash, input.password))) {
+  if (!user || user.userType !== "web" || !(await argon2.verify(user.passwordHash, input.password))) {
     throw new AuthError("Invalid email or password", 401);
   }
 
@@ -198,7 +199,7 @@ export async function refresh(rawRefreshToken: string, userAgent?: string) {
   }
 
   const user = await findUserById(stored.userId);
-  if (!user) {
+  if (!user || user.userType !== "web") {
     throw new AuthError("User not found", 401);
   }
 
@@ -233,7 +234,7 @@ export async function logout(rawRefreshToken: string) {
 
 export async function getMe(userId: string) {
   const user = await findUserById(userId);
-  if (!user) {
+  if (!user || user.userType !== "web") {
     throw new AuthError("User not found", 401);
   }
   const role = await findRoleById(user.roleId);

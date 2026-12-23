@@ -4,13 +4,13 @@ import { db } from "../../../config/database.js";
 import { AppError } from "../../../shared/errors.js";
 import { findRoleById } from "../roles/roles.repository.js";
 import { roles } from "../roles/roles.schema.js";
-import { createUser, findUserByEmail, findUserByPhone } from "./users.repository.js";
-import { users } from "./users.schema.js";
+import { createEmployeeUser, findEmployeeByCode, findUserByPhone } from "./users.repository.js";
+import { employees, users } from "./users.schema.js";
 
 export interface CreateEmployeeInput {
   firstName: string;
   lastName: string;
-  email: string;
+  employeeCode: string;
   phone: string;
   password: string;
   roleId: string;
@@ -23,6 +23,7 @@ export async function listUsersWithRoles() {
       firstName: users.firstName,
       lastName: users.lastName,
       email: users.email,
+      employeeCode: employees.employeeCode,
       phone: users.phone,
       roleId: users.roleId,
       role: roles.name,
@@ -30,6 +31,8 @@ export async function listUsersWithRoles() {
     })
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
+    .innerJoin(employees, eq(employees.userId, users.id))
+    .where(eq(users.userType, "crm"))
     .orderBy(desc(users.createdAt))
     .limit(500);
 }
@@ -48,28 +51,39 @@ export async function createEmployee(
     throw new AppError("Only admin can assign the admin role", 403);
   }
 
-  const [existingEmail, existingPhone] = await Promise.all([
-    findUserByEmail(input.email),
+  if (role.name === "customer") throw new AppError("Cannot assign customer role to employee", 400);
+
+  const [existingEmployee, existingPhone] = await Promise.all([
+    findEmployeeByCode(input.employeeCode),
     findUserByPhone(input.phone),
   ]);
-  if (existingEmail) throw new AppError("Email already registered", 409);
+  if (existingEmployee) throw new AppError("Employee code already registered", 409);
   if (existingPhone) throw new AppError("Phone already registered", 409);
 
   const passwordHash = await argon2.hash(input.password);
-  const created = await createUser({
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: input.email,
-    phone: input.phone,
-    roleId: role.id,
-    passwordHash,
-  });
+  let created;
+  try {
+    created = await createEmployeeUser({
+      firstName: input.firstName,
+      lastName: input.lastName,
+      employeeCode: input.employeeCode,
+      phone: input.phone,
+      roleId: role.id,
+      passwordHash,
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+      throw new AppError("Employee code or phone already registered", 409);
+    }
+    throw error;
+  }
 
   return {
     id: created.id,
     firstName: created.firstName,
     lastName: created.lastName,
     email: created.email,
+    employeeCode: input.employeeCode,
     phone: created.phone,
     roleId: created.roleId,
     role: role.name,

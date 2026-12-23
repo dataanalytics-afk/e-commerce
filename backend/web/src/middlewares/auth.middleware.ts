@@ -38,13 +38,22 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
     const token = header.slice(7);
 
-    let payload: { sub: string; roleId: string };
+    let payload: { sub: string; roleId: string; type: string };
     try {
       payload = jwt.verify(token, env.JWT_SECRET, {
         issuer: "ecommerce-api",
         audience: "ecommerce-client",
-      }) as { sub: string; roleId: string };
+      }) as { sub: string; roleId: string; type: string };
     } catch {
+      throw new AuthMiddlewareError("Invalid or expired token", 401);
+    }
+
+    if (payload.type !== "access" || !payload.sub || !payload.roleId) {
+      throw new AuthMiddlewareError("Invalid or expired token", 401);
+    }
+    const [account] = await db.select({ roleId: users.roleId, userType: users.userType })
+      .from(users).where(eq(users.id, payload.sub)).limit(1);
+    if (!account || account.userType !== "web" || account.roleId !== payload.roleId) {
       throw new AuthMiddlewareError("Invalid or expired token", 401);
     }
 

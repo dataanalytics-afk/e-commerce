@@ -13,7 +13,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "ci": "npm run typecheck && npm test",
-    "db:migrate": "echo Shared database migrations are owned by web; run npm run db:migrate at the root"
+    "db:migrate": "echo Shared database migrations are owned by web; run npm run db:migrate at the root",
+        "admin:reset": "tsx src/scripts/reset-admin.ts"
   },
   "directories": {
     "test": "tests"

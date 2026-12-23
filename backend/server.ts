@@ -13,6 +13,8 @@ if (env.DATABASE_URL !== crmEnv.DATABASE_URL || env.JWT_SECRET !== crmEnv.JWT_SE
 }
 
 const app = express();
+// Route the CRM namespace first so web auth/users cannot shadow CRM endpoints.
+app.use((req, res, next) => req.path.startsWith("/api/v1/crm/") ? crm(req, res, next) : next());
 app.use(web);
 app.use(crm);
 const server = app.listen(env.PORT, () => {

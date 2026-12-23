@@ -1,6 +1,6 @@
 
 import {
-  pgEnum,
+
   pgTable,
   text,
   timestamp,
@@ -13,7 +13,8 @@ export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   firstName : varchar("first_name", { length: 100 }).notNull(),
   lastName: varchar("last_name", { length: 100 }),
-  email: varchar("email", { length: 255 }).notNull().unique(),
+  email: varchar("email", { length: 255 }).unique(),
+  userType: text("user_type").$type<"web" | "crm">().default("web").notNull(),
   phone: varchar("phone", { length: 20 }).notNull().unique(),
   roleId: uuid("role_id").notNull().references( () => roles.id),
   passwordHash: text("password_hash").notNull(),

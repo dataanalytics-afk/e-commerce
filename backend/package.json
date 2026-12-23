@@ -8,8 +8,8 @@
   "main": "./src/server.js",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "dev": "tsx watch server.ts",
-    "dev:crm": "npm --prefix crm run dev",
+    "dev": "npm --prefix web run db:migrate && tsx watch server.ts",
+    "dev:crm": "npm --prefix web run db:migrate && npm --prefix crm run dev",
     "dev:web": "npm --prefix web run dev",
     "build": "npm --prefix crm run build && npm --prefix web run build",
     "start": "node web/dist/db/auto-migrate.js && node --import tsx server.ts",
@@ -20,6 +20,7 @@
     "db:generate": "npm --prefix web run db:generate",
     "db:migrate": "npm run build && node web/dist/db/auto-migrate.js",
     "db:studio": "npm --prefix web run db:studio",
+        "crm:admin:reset": "npm --prefix crm run admin:reset",
     "db:seed": "npm --prefix web run db:seed",
     "db:apply": "npm --prefix web run db:apply",
     "catalog:prepare": "npm --prefix web run catalog:prepare",

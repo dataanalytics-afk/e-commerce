@@ -1,6 +1,20 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../../config/database.js";
-import { users, type NewUser } from "./users.schema.js";
+import { employees, users } from "./users.schema.js";
+
+export async function findEmployeeByCode(employeeCode: string) {
+  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode })
+    .from(employees).innerJoin(users, eq(employees.userId, users.id))
+    .where(eq(employees.employeeCode, employeeCode)).limit(1);
+  return result ?? null;
+}
+
+export async function findEmployeeByUserId(userId: string) {
+  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode })
+    .from(employees).innerJoin(users, eq(employees.userId, users.id))
+    .where(eq(employees.userId, userId)).limit(1);
+  return result ?? null;
+}
 
 export async function findUserByEmail(email: string) {
   const [user] = await db
@@ -22,7 +36,21 @@ export async function findUserByPhone(phone: string) {
   return user ?? null;
 }
 
-export async function createUser(data: NewUser) {
+export async function createEmployeeUser(data: {
+  firstName: string; lastName: string; phone: string; roleId: string;
+  passwordHash: string; employeeCode: string;
+}) {
+  return db.transaction(async (tx) => {
+    const [user] = await tx.insert(users).values({
+      firstName: data.firstName, lastName: data.lastName, phone: data.phone,
+      roleId: data.roleId, passwordHash: data.passwordHash, userType: "crm",
+    }).returning();
+    await tx.insert(employees).values({ userId: user.id, employeeCode: data.employeeCode, firstName: data.firstName, lastName: data.lastName, phone: data.phone });
+    return user;
+  });
+}
+
+export async function createUser(data: typeof users.$inferInsert) {
   const [user] = await db
     .insert(users)
     .values(data)
