@@ -1,5 +1,6 @@
 import argon2 from "argon2";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import { refreshTokens } from "../auth/refresh-tokens.schema.js";
 import { db } from "../../../config/database.js";
 import { AppError } from "../../../shared/errors.js";
 import { findRoleById } from "../roles/roles.repository.js";
@@ -37,18 +38,48 @@ export async function listUsersWithRoles() {
     .limit(500);
 }
 
+export async function changeEmployeeRole(userId: string, roleId: string, actorId: string) {
+  const [actor] = await db.select({ role: roles.name }).from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .where(and(eq(users.id, actorId), eq(users.userType, "crm"))).limit(1);
+  if (!actor) throw new AppError("Authentication required", 401);
+  const [employee] = await db.select({ id: users.id, role: roles.name, employeeCode: employees.employeeCode })
+    .from(users).innerJoin(roles, eq(users.roleId, roles.id))
+    .innerJoin(employees, eq(employees.userId, users.id))
+    .where(and(eq(users.id, userId), eq(users.userType, "crm"))).limit(1);
+  if (!employee) throw new AppError("Employee not found", 404);
+  const role = await findRoleById(roleId);
+  if (!role || role.name === "customer") throw new AppError("Invalid employee role", 400);
+  if (actorId === userId) throw new AppError("You cannot change your own role", 403);
+  if (actor.role !== "admin" && (employee.role === "admin" || role.name === "admin")) {
+    throw new AppError("Only an administrator can manage administrator roles", 403);
+  }
+  if (employee.employeeCode === "admin001" && role.name !== "admin") {
+    throw new AppError("The super administrator cannot be demoted", 403);
+  }
+  if (employee.role === role.name) return { ...employee, roleId: role.id };
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ roleId: role.id, updatedAt: new Date() }).where(eq(users.id, userId));
+    await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
+  });
+  return { ...employee, roleId: role.id, role: role.name };
+}
+
 export async function createEmployee(
   input: CreateEmployeeInput,
-  actorPermissions: string[],
+  actorId: string,
 ) {
   const role = await findRoleById(input.roleId);
   if (!role) {
     throw new AppError("Role not found", 404);
   }
 
-  // Only users with role:manage (admin) can assign the admin role
-  if (role.name === "admin" && !actorPermissions.includes("role:manage")) {
-    throw new AppError("Only admin can assign the admin role", 403);
+  // Elevated roles must be assigned by an actual CRM administrator, not only by a permission grant.
+  if (role.name === "admin") {
+    const [actor] = await db.select({ role: roles.name }).from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(and(eq(users.id, actorId), eq(users.userType, "crm"))).limit(1);
+    if (actor?.role !== "admin") throw new AppError("Only an administrator can assign the admin role", 403);
   }
 
   if (role.name === "customer") throw new AppError("Cannot assign customer role to employee", 400);

@@ -7,6 +7,7 @@ import { db, pool } from "../config/database.js";
 import { employees, users } from "../modules/common/users/users.schema.js";
 import { roles } from "../modules/common/roles/roles.schema.js";
 import { refreshTokens } from "../modules/common/auth/refresh-tokens.schema.js";
+import { passwordSchema } from "../shared/password.js";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -48,10 +49,11 @@ async function main() {
       const confirmation = await prompt.question("");
       process.stdout.write("\n");
       if (password !== confirmation) throw new Error("Passwords do not match. No changes made.");
-      if (password.length < 8 || password.length > 128) throw new Error("Temporary password must be 8–128 characters. No changes made.");
+      const valid = passwordSchema.safeParse(password);
+            if (!valid.success) throw new Error(`${valid.error.issues[0].message}. No changes made.`);
     } finally { prompt.close(); }
   } else {
-    password = randomBytes(24).toString("base64url");
+    password = `Aa1!${randomBytes(24).toString("base64url")}`;
   }
   const passwordHash = await argon2.hash(password);
   await db.transaction(async (tx) => {

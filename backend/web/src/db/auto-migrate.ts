@@ -1,10 +1,11 @@
 /** Apply the current schema before the HTTP server accepts traffic. */
-import { createHash } from "node:crypto";
+
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { env } from "../config/env.js";
+import { migrationChecksum, recordedMigrationStatus } from "./migration-checksum.js";
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), "../../src/db/migrations");
 const journalTags = ["0000_third_zuras", "0001_safe_gravity", "0002_freezing_jubilee"];
@@ -75,10 +76,12 @@ async function run() {
     for (const file of files) {
       const name = file.slice(0, -4);
       const sql = readFileSync(join(folder, file), "utf8").replace(/--> statement-breakpoint/g, "");
-      const checksum = createHash("sha256").update(sql).digest("hex");
+      const checksum = migrationChecksum(sql);
       const previous = await client.query<{ checksum: string }>("SELECT checksum FROM app_schema_migrations WHERE name = $1", [name]);
       if (previous.rowCount) {
-        if (previous.rows[0].checksum !== checksum) throw new Error(`Migration ${file} changed after it was recorded`);
+        const status = recordedMigrationStatus(sql, previous.rows[0].checksum);
+        if (status === "changed") throw new Error(`Migration ${file} changed after it was recorded (recorded ${previous.rows[0].checksum}, file ${checksum}). Refusing to overwrite migration history.`);
+        if (status === "line-endings") console.warn(`[migration] ${name}: recorded with different line endings (LF/CRLF); SQL unchanged`);
         continue;
       }
 

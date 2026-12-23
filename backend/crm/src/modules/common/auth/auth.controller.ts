@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
+import { passwordSchema } from "../../../shared/password.js";
 
 import {
   loginSchema,
@@ -114,8 +115,11 @@ export const meController: RequestHandler = async (req, res, next) => {
 /** Requires authenticate middleware — revokes all sessions for the user */
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(12).max(128),
-}).strict();
+  newPassword: passwordSchema,
+  confirmPassword: z.string(),
+}).strict().refine((value) => value.newPassword === value.confirmPassword, {
+  path: ["confirmPassword"], message: "New passwords do not match",
+});
 
 export const changePasswordController: RequestHandler = async (req, res, next) => {
   try {

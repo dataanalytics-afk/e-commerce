@@ -65,6 +65,7 @@ export async function replaceRolePermissions(roleId: string, permNames: string[]
   if (!role) {
     throw new AppError("Role not found", 404);
   }
+  if (role.name === "admin") throw new AppError("The administrator role cannot be changed", 403);
 
   await db.transaction(async (tx) => {
     await tx.delete(rolesPermissions).where(eq(rolesPermissions.roleId, roleId));
