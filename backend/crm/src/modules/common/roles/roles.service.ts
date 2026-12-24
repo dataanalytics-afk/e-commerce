@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../../../config/database.js";
 import { AppError } from "../../../shared/errors.js";
 import { permissions } from "../permissions/permissions.schema.js";
@@ -8,7 +8,7 @@ import { roles } from "./roles.schema.js";
 
 export async function listRolesWithPermissions() {
   const [allRoles, allLinks] = await Promise.all([
-    db.select().from(roles).orderBy(asc(roles.name)),
+    db.select().from(roles).where(ne(roles.name, "customer")).orderBy(asc(roles.name)),
     db
       .select({
         roleId: rolesPermissions.roleId,
@@ -41,6 +41,9 @@ export async function createRoleWithPermissions(name: string, permNames: string[
   if (existing) {
     throw new AppError("Role already exists", 409);
   }
+  if (normalized === "customer" || normalized === "admin") {
+    throw new AppError("Reserved role name", 403);
+  }
 
   return db.transaction(async (tx) => {
     const [created] = await tx.insert(roles).values({ name: normalized }).returning();
@@ -65,7 +68,7 @@ export async function replaceRolePermissions(roleId: string, permNames: string[]
   if (!role) {
     throw new AppError("Role not found", 404);
   }
-  if (role.name === "admin") throw new AppError("The administrator role cannot be changed", 403);
+  if (role.name === "admin" || role.name === "customer") throw new AppError("This role cannot be changed from CRM", 403);
 
   await db.transaction(async (tx) => {
     await tx.delete(rolesPermissions).where(eq(rolesPermissions.roleId, roleId));

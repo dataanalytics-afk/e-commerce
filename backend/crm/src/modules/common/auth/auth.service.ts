@@ -105,8 +105,8 @@ export async function login(input: LoginInput, userAgent?: string) {
   }
 
   const role = await findRoleById(user.roleId);
-  if (!role) {
-    throw new AuthError("Role not found", 500);
+  if (!role || role.name === "customer") {
+    throw new AuthError("Invalid employee role", 403);
   }
 
   const tokenUser: TokenUser = {
@@ -143,8 +143,8 @@ export async function refresh(rawRefreshToken: string, userAgent?: string) {
   }
 
   const role = await findRoleById(user.roleId);
-  if (!role) {
-    throw new AuthError("Role not found", 500);
+  if (!role || role.name === "customer") {
+    throw new AuthError("Invalid employee role", 403);
   }
 
   const tokenUser: TokenUser = {
@@ -178,7 +178,8 @@ export async function getMe(userId: string) {
     throw new AuthError("User not found", 401);
   }
   const role = await findRoleById(user.roleId);
-  return toPublicUser({ ...user, employeeCode: employee.employeeCode }, role?.name ?? "customer");
+  if (!role || role.name === "customer") throw new AuthError("Invalid employee role", 403);
+    return toPublicUser({ ...user, employeeCode: employee.employeeCode }, role.name);
 }
 
 /**

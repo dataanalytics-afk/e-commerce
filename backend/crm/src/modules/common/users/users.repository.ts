@@ -37,15 +37,18 @@ export async function findUserByPhone(phone: string) {
 }
 
 export async function createEmployeeUser(data: {
-  firstName: string; lastName: string; phone: string; roleId: string;
+  firstName: string; lastName?: string | null; phone: string; roleId: string;
   passwordHash: string; employeeCode: string;
+  department: string; designation: string; joiningDate: string; employmentStatus: string;
+  personalEmail?: string | null; emergencyContactName?: string | null; emergencyContactPhone?: string | null;
+  address?: string | null; bankName?: string | null; bankAccountNumber?: string | null; bankIfsc?: string | null;
 }) {
   return db.transaction(async (tx) => {
     const [user] = await tx.insert(users).values({
       firstName: data.firstName, lastName: data.lastName, phone: data.phone,
       roleId: data.roleId, passwordHash: data.passwordHash, userType: "crm",
     }).returning();
-    await tx.insert(employees).values({ userId: user.id, employeeCode: data.employeeCode, firstName: data.firstName, lastName: data.lastName, phone: data.phone });
+    await tx.insert(employees).values({ userId: user.id, employeeCode: data.employeeCode, firstName: data.firstName, lastName: data.lastName, phone: data.phone, department: data.department, designation: data.designation, joiningDate: data.joiningDate, employmentStatus: data.employmentStatus, personalEmail: data.personalEmail, emergencyContactName: data.emergencyContactName, emergencyContactPhone: data.emergencyContactPhone, address: data.address, bankName: data.bankName, bankAccountNumber: data.bankAccountNumber, bankIfsc: data.bankIfsc });
     return user;
   });
 }

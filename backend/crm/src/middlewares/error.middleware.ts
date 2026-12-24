@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from "express";
+
 import { AppError } from "../shared/errors.js";
 import { logger } from "../config/logger.js";
 
@@ -8,6 +9,11 @@ export const errorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
       success: false,
       message: err.message,
     });
+    return;
+  }
+
+  if (err instanceof Error && "type" in err && err.type === "entity.too.large") {
+    res.status(413).json({ success: false, message: "File exceeds 5 MiB" });
     return;
   }
 

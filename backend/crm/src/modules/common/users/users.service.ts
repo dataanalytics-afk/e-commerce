@@ -7,14 +7,68 @@ import { findRoleById } from "../roles/roles.repository.js";
 import { roles } from "../roles/roles.schema.js";
 import { createEmployeeUser, findEmployeeByCode, findUserByPhone } from "./users.repository.js";
 import { employees, users } from "./users.schema.js";
+import type { z } from "zod";
+import type { createEmployeeSchema, updateEmployeeSchema } from "./employee-details.validator.js";
 
-export interface CreateEmployeeInput {
-  firstName: string;
-  lastName: string;
-  employeeCode: string;
-  phone: string;
-  password: string;
-  roleId: string;
+export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
+export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
+
+export async function employeeManager(actorId: string) {
+  const [actor] = await db.select({ role: roles.name }).from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .innerJoin(employees, eq(employees.userId, users.id))
+    .where(and(eq(users.id, actorId), eq(users.userType, "crm"))).limit(1);
+  if (actor?.role !== "admin" && actor?.role !== "hr") throw new AppError("Admin or HR access required", 403);
+  return actor.role;
+}
+
+export async function getEmployeeDetails(id: string) {
+  const [result] = await db.select({ userId: users.id, roleId: users.roleId, role: roles.name,
+    employeeCode: employees.employeeCode, firstName: employees.firstName, lastName: employees.lastName,
+    phone: employees.phone, department: employees.department, designation: employees.designation,
+    joiningDate: employees.joiningDate, employmentStatus: employees.employmentStatus,
+    personalEmail: employees.personalEmail, emergencyContactName: employees.emergencyContactName,
+    emergencyContactPhone: employees.emergencyContactPhone, address: employees.address,
+    bankName: employees.bankName, bankAccountNumber: employees.bankAccountNumber, bankIfsc: employees.bankIfsc,
+    createdAt: employees.createdAt,
+  }).from(employees).innerJoin(users, eq(users.id, employees.userId))
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(eq(users.id, id), eq(users.userType, "crm"))).limit(1);
+  if (!result) throw new AppError("Employee not found", 404);
+  return result;
+}
+
+export async function updateEmployeeDetails(id: string, input: UpdateEmployeeInput, actorId: string) {
+  const actorRole = await employeeManager(actorId);
+  const target = await getEmployeeDetails(id);
+  if (target.employeeCode === "admin001" && actorRole !== "admin") throw new AppError("Only an administrator can manage the super administrator", 403);
+  if (target.employeeCode === "admin001" && input.employeeCode && input.employeeCode !== "admin001") throw new AppError("The super administrator code cannot be changed", 403);
+  if (input.employeeCode === "admin001" && target.employeeCode !== "admin001") throw new AppError("The super administrator code is reserved", 403);
+  try {
+    await db.transaction(async tx => {
+      const { firstName, lastName, phone, ...rest } = input;
+      await tx.update(employees).set({ ...rest, firstName, lastName, phone }).where(eq(employees.userId, id));
+      if (firstName !== undefined || lastName !== undefined || phone !== undefined) {
+        await tx.update(users).set({ firstName, lastName, phone, updatedAt: new Date() }).where(eq(users.id, id));
+      }
+    });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "23505") throw new AppError("Employee code or phone already registered", 409);
+    throw error;
+  }
+  return getEmployeeDetails(id);
+}
+
+export async function resetEmployeePassword(id: string, password: string, actorId: string) {
+  const actorRole = await employeeManager(actorId);
+  const target = await getEmployeeDetails(id);
+  if (actorId === id) throw new AppError("Self-password change is forbidden", 403);
+  if (target.employeeCode === "admin001" && actorRole !== "admin") throw new AppError("Only an administrator can reset the super administrator password", 403);
+  const passwordHash = await argon2.hash(password);
+  await db.transaction(async tx => {
+    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, id));
+    await tx.delete(refreshTokens).where(eq(refreshTokens.userId, id));
+  });
 }
 
 export async function listUsersWithRoles() {
@@ -41,6 +95,7 @@ export async function listUsersWithRoles() {
 export async function changeEmployeeRole(userId: string, roleId: string, actorId: string) {
   const [actor] = await db.select({ role: roles.name }).from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
+    .innerJoin(employees, eq(employees.userId, users.id))
     .where(and(eq(users.id, actorId), eq(users.userType, "crm"))).limit(1);
   if (!actor) throw new AppError("Authentication required", 401);
   const [employee] = await db.select({ id: users.id, role: roles.name, employeeCode: employees.employeeCode })
@@ -69,6 +124,8 @@ export async function createEmployee(
   input: CreateEmployeeInput,
   actorId: string,
 ) {
+  await employeeManager(actorId);
+  if (input.employeeCode === "admin001") throw new AppError("The super administrator code is reserved", 403);
   const role = await findRoleById(input.roleId);
   if (!role) {
     throw new AppError("Role not found", 404);
@@ -78,6 +135,7 @@ export async function createEmployee(
   if (role.name === "admin") {
     const [actor] = await db.select({ role: roles.name }).from(users)
       .innerJoin(roles, eq(users.roleId, roles.id))
+      .innerJoin(employees, eq(employees.userId, users.id))
       .where(and(eq(users.id, actorId), eq(users.userType, "crm"))).limit(1);
     if (actor?.role !== "admin") throw new AppError("Only an administrator can assign the admin role", 403);
   }
@@ -101,6 +159,11 @@ export async function createEmployee(
       phone: input.phone,
       roleId: role.id,
       passwordHash,
+      department: input.department, designation: input.designation, joiningDate: input.joiningDate,
+      employmentStatus: input.employmentStatus, personalEmail: input.personalEmail,
+      emergencyContactName: input.emergencyContactName, emergencyContactPhone: input.emergencyContactPhone,
+      address: input.address, bankName: input.bankName, bankAccountNumber: input.bankAccountNumber,
+      bankIfsc: input.bankIfsc,
     });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "23505") {

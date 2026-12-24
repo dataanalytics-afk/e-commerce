@@ -1,17 +1,9 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validationFailed } from "../../../shared/validation.js";
-import { passwordSchema } from "../../../shared/password.js";
-import { changeEmployeeRole, createEmployee, listUsersWithRoles } from "./users.service.js";
+import { createEmployeeSchema, resetPasswordSchema, updateEmployeeSchema } from "./employee-details.validator.js";
+import { changeEmployeeRole, createEmployee, employeeManager, getEmployeeDetails, listUsersWithRoles, resetEmployeePassword, updateEmployeeDetails } from "./users.service.js";
 
-const createEmployeeSchema = z.object({
-  firstName: z.string().trim().min(1).max(100),
-  lastName: z.string().trim().min(1).max(100),
-  employeeCode: z.string().trim().min(1).max(64),
-  phone: z.string().trim().min(6).max(20),
-  password: passwordSchema,
-  roleId: z.uuid(),
-});
 
 export const listUsersController: RequestHandler = async (_req, res) => {
   res.json({ success: true, data: await listUsersWithRoles() });
@@ -25,6 +17,32 @@ export const createEmployeeController: RequestHandler = async (req, res) => {
   }
   const employee = await createEmployee(parsed.data, req.user!.id);
   res.status(201).json({ success: true, message: "Employee created", data: employee });
+};
+
+export const getEmployeeDetailsController: RequestHandler = async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) return void res.status(400).json({ success: false, message: "Invalid employee id" });
+  if (req.user!.id !== id.data) await employeeManager(req.user!.id);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, data: await getEmployeeDetails(id.data) });
+};
+
+export const updateEmployeeDetailsController: RequestHandler = async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  const payload = updateEmployeeSchema.safeParse(req.body);
+  if (!id.success) return void res.status(400).json({ success: false, message: "Invalid employee id" });
+  if (!payload.success) return void res.status(400).json(validationFailed(payload.error.issues));
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ success: true, data: await updateEmployeeDetails(id.data, payload.data, req.user!.id) });
+};
+
+export const resetEmployeePasswordController: RequestHandler = async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  const payload = resetPasswordSchema.safeParse(req.body);
+  if (!id.success) return void res.status(400).json({ success: false, message: "Invalid employee id" });
+  if (!payload.success) return void res.status(400).json(validationFailed(payload.error.issues));
+  await resetEmployeePassword(id.data, payload.data.password, req.user!.id);
+  res.json({ success: true, message: "Password reset. Employee must sign in again." });
 };
 
 export const changeEmployeeRoleController: RequestHandler = async (req, res) => {

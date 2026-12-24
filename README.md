@@ -1,55 +1,69 @@
 # Oltimo commerce
 
-This Git repository contains the Oltimo storefront and commerce API. The CRM is a separate sibling Git repository at `../crm/` in the local workspace and calls this API.
+Storefront and API for Oltimo. The staff CRM frontend is a **sibling project**, `../crm/`, not part of this commerce repository. Both frontends talk to the commerce backend; the backend can serve the web and CRM APIs together or as separate processes.
 
-| Folder | Stack | Local port |
+| Component | Stack | Default local URL |
 | --- | --- | --- |
-| `frontend/` | Next.js 16, React, Tailwind | 3000 |
-| `backend/` | Express, PostgreSQL, Drizzle | 5000 |
+| [Storefront](frontend/README.md) | Next.js / React | `http://localhost:3000` |
+| [Backend](backend/README.md) | Express / PostgreSQL / Drizzle | `http://localhost:5000` |
+| [CRM frontend](../crm/README.md) | Next.js / React | `http://localhost:3001` |
 
-## Run locally
+## Local setup (PowerShell)
 
-Use Node.js 24 or a compatible active LTS release. PostgreSQL is required for the API. Copy each app's `.env.example` to its local environment file and supply your own values. Keep secrets out of Git.
+Install Node.js (use an active LTS release; Next.js 16 requires Node 20.9+), npm and PostgreSQL. Create an empty database and supply a connection string for it. Commands below assume you start in `commerce/`; open separate terminals for long-running processes.
+
+1. Install **all three** backend package trees (root scripts invoke service scripts, but the root is not an npm workspace):
+
+   ```powershell
+   cd backend
+   npm ci
+   npm --prefix web ci
+   npm --prefix crm ci
+   Copy-Item web/.env.example web/.env
+   Copy-Item crm/.env.example crm/.env
+   ```
+
+   Set `DATABASE_URL` and the **same** `JWT_SECRET` (at least 32 characters) in both files; set `CORS_ORIGIN=http://localhost:3000,http://localhost:3001` on both. Use your own credentials, never commit `.env` files. See [backend configuration](backend/README.md#configuration) for service-specific requirements. For a clean database, run the web-owned migrations first, then start the combined API:
+
+   ```powershell
+   npm run db:migrate
+   npm run dev
+   ```
+
+   `npm run dev` also runs web migrations before watching. The combined API listens on the **web** `PORT` (default 5000). Check `http://localhost:5000/api/v1/health` and `/api/v1/ready` (the latter checks PostgreSQL).
+
+2. Start the shop in another terminal:
+
+   ```powershell
+   cd frontend
+   npm ci
+   Copy-Item .env.example .env.local
+   npm run dev
+   ```
+
+   Set `NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1` and `SITE_URL=http://localhost:3000` in `frontend/.env.local`.
+
+3. Optional: start the [CRM](../crm/README.md) in a third terminal from its sibling directory, with its own `.env.local` pointing at the combined backend. CRM login uses an **employee ID**, not the storefront email login.
+
+For separate backend processes, distinct ports, deployments, migration ownership and admin recovery, follow the [backend guide](backend/README.md). Production commands are `npm run build` then `npm start` for each app after configuration; review provider credentials, public API URLs and CORS before deploying. Do not run independent migration writers against the shared database.
+
+## What is implemented
+
+The storefront has product/catalogue pages, customer email/password signup and login, cart, checkout, order pages and a web admin area. The API includes catalogue, orders, addresses, enquiries, auth and role-protected admin routes; the CRM API supplies staff, MIS and sales routes. Customer email OTP is **not** implemented. The legacy catalogue import contains lubricant listings; do not assume complete tyre/battery inventory or comprehensive legacy redirects without verifying the source data.
+
+## Checks
 
 ```powershell
 cd backend
-npm ci
-npm run dev
-```
-
-In another terminal:
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-The development command assumes a migrated local database. For a fresh or existing database, run `npm run build` then `npm start` in `backend/`; startup applies pending migrations before opening the HTTP server. See [DEPLOYMENT.md](DEPLOYMENT.md) for the migration safety rules.
-
-## Verify
-
-```powershell
-cd backend
+npm run ci
 npm run build
-npm test
 ```
 
 ```powershell
 cd frontend
-npm run build
 npm run lint
 npm run test:catalog
+npm run build
 ```
 
-The API provides `/api/v1/health` for process liveness and `/api/v1/ready` for database readiness. See [DEPLOYMENT.md](DEPLOYMENT.md) for release, monitoring, rollback and handover steps.
-
-## Product and feature notes
-
-- [Brand redesign phase 1](PHASE_1_REDESIGN.md)
-- [Phase 6 admin panel](PHASE_6_ADMIN.md)
-- [Phase 7 SEO](PHASE_7_SEO.md)
-- [Storefront guide](frontend/README.md)
-- CRM setup: the sibling `../crm/` folder in the local workspace, or the separate [crm-frontend repository](https://github.com/dataanalytics-afk/crm-frontend).
-
-Customer authentication currently uses email and password; email OTP is not implemented. The imported legacy catalogue has 23 lubricant listings. Battery and tyre data and full old-site redirects still need verified source information.
+For CRM checks, see [its README](../crm/README.md#checks). These commands need installed dependencies; builds and integration behavior can additionally require a configured backend and database. For provider integration and scheduler configuration see the [backend guide](backend/README.md).

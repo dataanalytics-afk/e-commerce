@@ -1,6 +1,7 @@
 
 import {
 
+  date,
   pgTable,
   text,
   timestamp,
@@ -29,6 +30,17 @@ export const employees = pgTable("employees", {
   firstName: varchar("first_name", { length: 100 }).notNull(),
   lastName: varchar("last_name", { length: 100 }),
   phone: varchar("phone", { length: 20 }).notNull(),
+  department: varchar("department", { length: 100 }),
+  designation: varchar("designation", { length: 100 }),
+  joiningDate: date("joining_date"),
+  employmentStatus: varchar("employment_status", { length: 20 }).notNull().default("active"),
+  personalEmail: varchar("personal_email", { length: 255 }),
+  emergencyContactName: varchar("emergency_contact_name", { length: 100 }),
+  emergencyContactPhone: varchar("emergency_contact_phone", { length: 20 }),
+  address: text("address"),
+  bankName: varchar("bank_name", { length: 100 }),
+  bankAccountNumber: varchar("bank_account_number", { length: 64 }),
+  bankIfsc: varchar("bank_ifsc", { length: 32 }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

@@ -1,0 +1,3 @@
+ALTER TABLE employees ADD COLUMN department varchar(100), ADD COLUMN designation varchar(100), ADD COLUMN joining_date date, ADD COLUMN employment_status varchar(20) NOT NULL DEFAULT 'active', ADD COLUMN personal_email varchar(255), ADD COLUMN emergency_contact_name varchar(100), ADD COLUMN emergency_contact_phone varchar(20), ADD COLUMN address text, ADD COLUMN bank_name varchar(100), ADD COLUMN bank_account_number varchar(64), ADD COLUMN bank_ifsc varchar(32);
+ALTER TABLE employees ADD CONSTRAINT employees_employment_status_check CHECK (employment_status IN ('active', 'on_leave', 'inactive', 'terminated'));
+-- Legacy employees need review before these fields can be made NOT NULL.

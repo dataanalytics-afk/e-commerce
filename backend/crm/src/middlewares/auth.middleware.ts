@@ -1,11 +1,12 @@
 import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import { env } from "../config/env.js";
 import { db } from "../config/database.js";
-import { users } from "../modules/common/users/users.schema.js";
+import { employees, users } from "../modules/common/users/users.schema.js";
 import { rolesPermissions } from "../modules/common/roles/roles-permissions.schema.js";
+import { roles } from "../modules/common/roles/roles.schema.js";
 import { permissions } from "../modules/common/permissions/permissions.schema.js";
 import { AppError } from "../shared/errors.js";
 
@@ -38,19 +39,24 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
     const token = header.slice(7);
 
-    let payload: { sub: string; roleId: string };
+    let payload: { sub: string; type?: string };
     try {
       payload = jwt.verify(token, env.JWT_SECRET, {
         issuer: "ecommerce-api",
         audience: "ecommerce-client",
-      }) as { sub: string; roleId: string };
+      }) as { sub: string; type?: string };
+            if (payload.type !== "access" || typeof payload.sub !== "string") throw new Error("Invalid token type");
     } catch {
       throw new AuthMiddlewareError("Invalid or expired token", 401);
     }
 
-    const [user] = await db.select({ id: users.id, roleId: users.roleId, userType: users.userType })
-      .from(users).where(eq(users.id, payload.sub)).limit(1);
-    if (!user || user.userType !== "crm") {
+    const [user] = await db.select({ id: users.id, roleId: users.roleId })
+      .from(users)
+      .innerJoin(employees, eq(employees.userId, users.id))
+      .innerJoin(roles, eq(roles.id, users.roleId))
+      .where(and(eq(users.id, payload.sub), eq(users.userType, "crm"), ne(roles.name, "customer")))
+      .limit(1);
+    if (!user) {
       throw new AuthMiddlewareError("Invalid or expired token", 401);
     }
 

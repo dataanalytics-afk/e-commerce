@@ -1,17 +1,87 @@
-# Oltimo API backends
+# Oltimo backend
 
-`crm/` and `web/` are independently buildable and runnable layered backends. Each contains its own `src/app.ts`, `src/server.ts`, config, database pool, middleware, and modules. Both currently connect to the same PostgreSQL database. The common identity models and routes are copied into each backend so neither depends on the other's source tree. Use the **same `JWT_SECRET` and `DATABASE_URL`** in both deployments while accounts and data remain shared.
+Two Express services share one PostgreSQL database and identity schema. `web/` serves the storefront; `crm/` serves the staff dashboard. The root `server.ts` mounts both on a single port (CRM namespace first). Each service can also run alone; **separate processes do not mean separate databases**.
 
-| Directory | Routes | Environment file | Start |
+| Mode | Command from `backend/` | API paths | Default port |
 | --- | --- | --- | --- |
-| `crm/` | auth, users, roles, MIS, sales, enquiries | `crm/.env` | `npm run start:crm` |
-| `web/` | auth, users, roles, catalogue, orders, checkout, admin, enquiries | `web/.env` | `npm run start:web` |
-| root `server.ts` | both apps on one port | both files | `npm start` |
+| Combined | `npm run dev` or `npm start` | `/api/v1/*` (web), `/api/v1/crm/*` (CRM) | web `PORT`, 5000 |
+| Web only | `npm run dev:web` or `npm run start:web` | `/api/v1/*` | web `PORT`, 5000 |
+| CRM only | `npm run dev:crm` or `npm run start:crm` | `/api/v1/crm/*` (also CRM legacy `/api/v1/mis`, `/api/v1/sales`, etc.) | CRM `PORT`, 5000 |
 
-Copy each service's `.env.example` to `.env`; set `DATABASE_URL`, `JWT_SECRET`, and its provider settings. For compatibility, either service falls back to the existing root `backend/.env` when its own `.env` does not exist; a service-specific `.env` takes precedence. In combined mode `PORT` is taken from the web configuration. If you run both standalone at the same time, set distinct `PORT` values. Host environment variables override service `.env` values.
+Both expose `GET /api/v1/health` (process) and `GET /api/v1/ready` (database query). The web app also runs an orders scheduler; the CRM app runs MIS scheduling when enabled. The combined server starts each scheduler once per process.
 
-Install and run from the root with `npm ci`, `npm run build`, `npm start`; or install from either service directory with `npm ci`, `npm run build`, `npm start`. For development use `npm run dev` in the desired directory (root = both). Root `npm run dev` and web `npm run dev` build and apply the web-owned migrations before starting the watcher; root `npm run dev:crm` does the same before starting CRM alone. CRM deployed without web must start only after the web migration owner has run. `/api/v1/health` and `/api/v1/ready` remain available. The root combined server starts both schedulers once.
+## Install and run (PowerShell)
 
-**Shared database migration ownership:** Only the web backend owns the complete migration history and the shared users/roles seed. `npm start` at the root or in `web/` applies those migrations before serving requests. Run web migrations **before** starting a separately hosted CRM (`npm run db:migrate` from the root, or `npm run db:migrate` in `web/`). CRM startup deliberately does not replay the shared migration sequence. The migration runner accepts a recorded SQL file with only LF/CRLF line-ending differences (needed when deploying Windows-authored migrations on Linux); any actual SQL or other whitespace edit still stops startup. Never modify recorded migration checksums in the database to bypass validation. Do not give both deployments independent migration writers until the database and identity schema have been separated.
+Use Node.js with npm (active LTS, Node 20.9+ for the Next.js frontends) and a reachable PostgreSQL database. The three package trees are **not** npm workspaces. From `backend/`:
 
-The two backends are separable for hosting, but the database is not yet independent. Migration 0025 adds `users.user_type` (`web`/`crm`) and a linked `employees` table with unique employee IDs; 0027 adds CRM employee profile fields. Existing non-customer accounts initially receive an ID of `legacy-` followed by their user UUID without hyphens; migration 0028 changes generated IDs for CRM administrators to `ADMIN-001`, `ADMIN-002`, etc. (ordered by user ID). Existing manually assigned employee IDs are preserved. To find the actual administrator ID after migration, run `SELECT e.employee_code FROM employees e JOIN users u ON u.id = e.user_id JOIN roles r ON r.id = u.role_id WHERE u.user_type = 'crm' AND r.name = 'admin';` Existing emails cannot be used as CRM employee IDs. If you cannot sign in, run `npm run crm:admin:reset` from the backend root after migrating. It prints the CRM admin employee ID and a newly generated password once, then invalidates that employee's old refresh sessions. If multiple CRM admins exist, it lists their IDs without changing a password; choose one with `npm run crm:admin:reset -- ADMIN-001`. The original password cannot be recovered from its hash. To assign a selected admin a specific employee ID and set a temporary password without saving it to source code or shell history, run `npm run crm:admin:reset -- <existing-admin-ID> --set-code admin001 --password-prompt` in an interactive terminal, then enter and confirm the password when prompted (typing is hidden). This revokes that account's refresh sessions. If there is only one CRM admin, omit `<existing-admin-ID>`. Run this only in a trusted terminal and do not paste password output into logs or chat. Once signed in, the administrator can change their own password at **My profile**; the current password is required, and all refresh sessions are revoked after the change. Migration 0029 assigns the existing CRM employee named **Pakhi HR** to the `hr` role (only if exactly one CRM employee matches that full name). Her employee ID is unchanged, and her refresh sessions are revoked; she must sign in again. She will no longer appear in the CRM admin-recovery list. The real CRM super admin keeps the `admin` role. Migration 0030 assigns the CRM employee named **Super Admin** the login ID `admin001`; it refuses to change an unrelated employee's ID and does not set or reset any password. If Pakhi HR currently has `admin001`, her ID is changed to an `HR-` ID as part of the transfer. Migration 0026 retains web admin access by creating separate web admin accounts with the same existing email and password; their web phone is a generated placeholder and should be corrected. Change those passwords after migration. CRM sign-in accepts **employee ID + password**, while web sign-in remains **email + password**; both sides reject tokens for the other user type. Run web migrations before deploying either updated backend. Matching `JWT_SECRET` is still required while both services use the shared database, but user-type checks enforce the auth boundary.
+```powershell
+npm ci
+npm --prefix web ci
+npm --prefix crm ci
+Copy-Item web/.env.example web/.env
+Copy-Item crm/.env.example crm/.env
+# Edit both .env files with your own database URL and secrets.
+npm run db:migrate
+npm run dev
+```
+
+`npm run dev` runs web migrations again before the combined watcher. For a production-like start use `npm run build` then `npm start`: the root start migrates via the web build before listening. In separate deployments run `npm run build` and `npm run start:web` for web, and `npm run build` and `npm run start:crm` for CRM; run web migrations **before** CRM starts. Alternatively, from inside each service, `npm ci`, `npm run build`, `npm start`; the web service start migrates, the CRM service start does not. `npm run dev:crm` migrates through web first; running `npm run dev` directly inside `crm/` does not. Set different `PORT` values if standalone services run concurrently, and point each frontend at its corresponding port. Web standalone does **not** host `/api/v1/crm/*`.
+
+## Configuration
+
+Copy `web/.env.example` and `crm/.env.example` to the matching `.env` files. Config loads a service-specific file if present, otherwise falls back to `backend/.env`; host process environment variables override file values. It does not merge the root file with a present service file. Combined mode requires matching `DATABASE_URL` and `JWT_SECRET` in both services or refuses to start; use the same values for separate services too while they share identity and storage. `JWT_SECRET` must be at least 32 characters. Set `CORS_ORIGIN` to a comma-separated list of the exact frontend origins (locally `http://localhost:3000,http://localhost:3001`) for **both** APIs. Keep all secrets out of source control.
+
+Minimum example values (replace placeholders with real, private values; these are not working credentials):
+
+```dotenv
+DATABASE_URL=postgresql://app_user:replace-me@localhost:5432/oltimo
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters-long
+CORS_ORIGIN=http://localhost:3000,http://localhost:3001
+PORT=5000
+```
+
+`web/` additionally requires `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` at config validation time; configure a real account for uploads. The CRM service permits these to be blank. Provider-backed features need their own credentials: Razorpay for payments, Shiprocket for shipping, Trackolap (`TRACKOLAP_API_KEY`, `TRACKOLAP_CID`) for MIS sync, and SMTP or Brevo for email. Sheets use read-only Google OAuth or a service account; see [Google Sheets OAuth](GOOGLE_SHEETS_OAUTH.md). An unset optional provider is not a working integration. See the `.env.example` files and `web/src/config/env.ts` / `crm/src/config/env.ts` for supported keys; never paste live credentials into documentation.
+
+## Database ownership and auth
+
+**Only `web/` owns the shared SQL migrations and roles/users seed.** From `backend/`, run `npm run db:migrate` (builds both services, then runs web's migration runner), or run `npm run db:migrate` inside `web/`. Root `npm start` and web `npm start` apply pending migrations before accepting requests; CRM start deliberately does not. Back up the database before a release and migrate it before separately deploying the updated CRM. The migration runner permits LF/CRLF line-ending differences in recorded SQL, not SQL edits or other whitespace changes. Do not bypass checksum failures by editing recorded checksums. `npm run db:seed` invokes the web seed; it is separate from migration, and creating a web admin requires `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) in the process environment. Do not mistake it for a CRM employee bootstrap.
+
+Web auth is `/api/v1/auth` with **email + password**; self-registration creates a web customer. CRM auth is `/api/v1/crm/auth` with **employee ID + password**, and there is no CRM public registration route. Both services enforce `user_type` on login/token refresh. Access to actions is checked by role permissions, not just by which screen a user can open. Shared database and JWT secret do **not** grant web users CRM access. The CRM also mounts legacy unprefixed routes when standalone; use the namespaced routes to avoid collisions in combined mode.
+
+### Existing staff and administrator recovery
+
+Migration 0025 adds `users.user_type` and linked `employees` with unique `employee_code` (and 0027 extends profiles). Existing non-customer staff initially get `legacy-` plus their user UUID without hyphens. Migration 0028 renames generated CRM admin IDs to `ADMIN-001`, `ADMIN-002`, etc. (ordered by user ID); manually assigned IDs remain. Migration 0029 assigns **Pakhi HR** the `hr` role only when exactly one CRM employee has that name, without changing her ID; her refresh sessions are revoked. Migration 0030 assigns the CRM **Super Admin** ID `admin001` if applicable and safe; it can move `admin001` from Pakhi HR to an `HR-` ID, but does **not** change passwords. Do not assume a particular ID before checking the database. Migration 0026 creates separate web admin accounts for existing admin emails/passwords; correct their generated placeholder phone numbers and change passwords after migration.
+
+To find current CRM admin employee IDs in PostgreSQL:
+
+```sql
+SELECT e.employee_code FROM employees e
+JOIN users u ON u.id = e.user_id
+JOIN roles r ON r.id = u.role_id
+WHERE u.user_type = 'crm' AND r.name = 'admin';
+```
+
+After migrations, from `backend/`, run `npm run crm:admin:reset` to reset the sole CRM admin's password. It prints the employee ID and a newly generated password **once**, revoking refresh sessions. With multiple admins it lists IDs and changes nothing until you choose one, e.g. `npm run crm:admin:reset -- ADMIN-001`. To select an admin and set a specific employee ID and hidden temporary password without putting that password in shell history, use an interactive terminal:
+
+```powershell
+npm run crm:admin:reset -- ADMIN-001 --set-code admin001 --password-prompt
+```
+
+Omit the existing ID if there is only one admin; replace the example IDs with IDs actually present. Changing an ID requires `--password-prompt`. Never log or share the printed password; the old hash cannot be reversed. After signing in, CRM administrators can change their own password in **My profile** (current password required; sessions revoked). Web administrators sign in with email on the storefront, not with CRM employee IDs.
+
+## MIS scheduling and external services
+
+Configure Trackolap credentials on the **CRM backend**. `MIS_SCHEDULER_ENABLED=true` runs a tick at startup and every five minutes while the process stays up; enable it on only one running instance. Alternatively set a long random `CRON_SECRET` and call `POST /api/v1/crm/mis/cron/tick` (or CRM's legacy `/api/v1/mis/cron/tick`) with `X-Cron-Secret` around every 15 minutes. The [commerce GitHub Actions workflow](../.github/workflows/mis-cron.yml) uses the legacy path and requires repository secrets `MIS_CRON_URL` (full endpoint URL) and `MIS_CRON_SECRET` (same value as backend `CRON_SECRET`). A missing secret disables the endpoint (404); invalid secret returns 401; missing Trackolap credentials return 503. The endpoint accepts no user token, so protect the secret. On a sleeping host, external ticks can wake the API; scheduler execution still depends on the host staying up long enough for jobs to finish.
+
+All slots use `MIS_TIMEZONE` (default `Asia/Kolkata`), not the host timezone; Settings can change their hours. Defaults: hourly Trackolap attendance/expense sync 09:00–20:59, close today at 21:00 (absent to Leave, optional auto-approval), recheck yesterday and send daily MIS email at 08:00, and email previous week's expense/weekly reports Monday 09:00. A late tick catches close until midnight, morning until close hour, and weekly through Tuesday; missed hourly hours are not replayed. Slots are claimed in the database to avoid rerunning across restarts/instances; check **Sync & jobs** for results and missing days. Failed scheduled runs can alert configured email recipients. CRM manual edits survive sync. Historical Trackolap backfill is available under **Sync & jobs → Load history** (up to 92 days per run); provider retention limits how far back data exists. Configure recipients, email provider, auto-approval and schedule in CRM Settings before relying on reports.
+
+## Checks and deployment notes
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+# Or: npm run ci (typecheck + tests)
+```
+
+For service-specific checks use `npm --prefix web run ci` and `npm --prefix crm run ci`. Keep deployment env values aligned, migrate once via web, run readiness checks after deployment and verify both frontends' API URLs and CORS origins. `npm run build` compiles both service trees; root `npm start` executes `server.ts` via `tsx` and therefore requires root runtime dependencies including `tsx`. Deploying the compiled services separately uses each service's `dist/server.js`. For failures: `ready` 503 means check PostgreSQL connectivity and migrations; combined-mode secret mismatch means align both files; 401 on CRM login means use employee ID rather than web email; missing MIS data means verify Trackolap configuration and inspect Sync & jobs; cron 404/401/503 have the configuration causes above.
