@@ -49,6 +49,9 @@ const PERMISSIONS = [
   "mis:approve",
   "sales:read",
   "sales:update",
+  "customer:read",
+  "customer:create",
+  "customer:update",
 ] as const;
 
 // ─────────────────────────────────────────────
