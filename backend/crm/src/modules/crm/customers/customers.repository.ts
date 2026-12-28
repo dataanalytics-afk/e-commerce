@@ -1,4 +1,7 @@
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, lt, or } from "drizzle-orm";
+import { roles } from "../../common/roles/roles.schema.js";
+import { rolesPermissions } from "../../common/roles/roles-permissions.schema.js";
+import { permissions } from "../../common/permissions/permissions.schema.js";
 import { db } from "../../../config/database.js";
 import { employees, users } from "../../common/users/users.schema.js";
 import { crmCustomers } from "./customers.schema.js";
@@ -8,6 +11,28 @@ export async function findCrmEmployee(userId: string) {
     .innerJoin(users, eq(users.id, employees.userId))
     .where(and(eq(employees.userId, userId), eq(users.userType, "crm"))).limit(1);
   return employee ?? null;
+}
+
+export async function listCallAssignees() {
+  return db.selectDistinct({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+    .from(employees).innerJoin(users, eq(users.id, employees.userId))
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .leftJoin(rolesPermissions, eq(rolesPermissions.roleId, roles.id))
+    .leftJoin(permissions, eq(permissions.id, rolesPermissions.permissionId))
+    .where(and(eq(users.userType, "crm"), eq(employees.employmentStatus, "active"),
+      or(eq(roles.name, "admin"), eq(permissions.name, "customer:read"))))
+    .orderBy(asc(users.firstName), asc(users.lastName));
+}
+
+export async function findCallAssignee(userId: string) {
+  const [assignee] = await db.select({ id: users.id }).from(employees)
+    .innerJoin(users, eq(users.id, employees.userId))
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .leftJoin(rolesPermissions, eq(rolesPermissions.roleId, roles.id))
+    .leftJoin(permissions, eq(permissions.id, rolesPermissions.permissionId))
+    .where(and(eq(users.id, userId), eq(users.userType, "crm"), eq(employees.employmentStatus, "active"),
+      or(eq(roles.name, "admin"), eq(permissions.name, "customer:read")))).limit(1);
+  return assignee ?? null;
 }
 
 export async function createCustomer(data: typeof crmCustomers.$inferInsert) {
