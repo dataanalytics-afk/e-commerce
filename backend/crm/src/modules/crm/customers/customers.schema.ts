@@ -10,14 +10,16 @@ export const crmCustomers = pgTable("crm_customers", {
   anotherNumber: varchar("another_number", { length: 20 }),
   email: varchar("email", { length: 255 }),
   convertedBy: uuid("converted_by").references(() => employees.userId, { onDelete: "set null" }),
+  assignedTo: uuid("assigned_to").references(() => employees.userId, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-}, (t) => [index("crm_customers_created_at_idx").on(t.createdAt), index("crm_customers_converted_by_idx").on(t.convertedBy)]);
+}, (t) => [index("crm_customers_created_at_idx").on(t.createdAt), index("crm_customers_converted_by_idx").on(t.convertedBy), index("crm_customers_assigned_to_idx").on(t.assignedTo)]);
 
 export const crmCustomerCalls = pgTable("crm_customer_calls", {
   id: uuid("id").defaultRandom().primaryKey(),
   customerId: uuid("customer_id").notNull().references(() => crmCustomers.id),
   outcome: varchar("outcome", { length: 32 }).notNull(),
+  purpose: varchar("purpose", { length: 32 }),
   response: text("response"),
   interest: varchar("interest", { length: 32 }),
   nextAction: varchar("next_action", { length: 32 }).notNull(),

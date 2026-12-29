@@ -19,6 +19,14 @@ test("create requires customer identity and contact fields, trims values", () =>
   }
 });
 
+test("optional owner is independent of converter and accepts a UUID or null", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  assert.equal(createCustomerSchema.parse({ ...valid, assignedTo: id }).assignedTo, id);
+  assert.equal(updateCustomerSchema.parse({ assignedTo: null }).assignedTo, null);
+  assert.equal(updateCustomerSchema.safeParse({ assignedTo: "not-an-id" }).success, false);
+  assert.equal(createCustomerSchema.parse(valid).assignedTo, undefined);
+});
+
 test("optional fields may be cleared and converter must be a UUID", () => {
   assert.equal(createCustomerSchema.parse({ ...valid, anotherNumber: "", email: "", convertedBy: null }).email, null);
   assert.equal(updateCustomerSchema.parse({ convertedBy: null }).convertedBy, null);

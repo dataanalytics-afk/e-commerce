@@ -5,7 +5,7 @@ import { roles } from "../../common/roles/roles.schema.js";
 import { authenticate, requirePermission } from "../../../middlewares/auth.middleware.js";
 import { createCustomerController, getCustomerController, listCustomersController, updateCustomerController } from "./customers.controller.js";
 import { importCustomerController, previewCustomerImportController } from "./customers.import.controller.js";
-import { completeCallController, createCallController, listCallsController, listFollowUpsController, listCallAssigneesController } from "./customers.calls.controller.js";
+import { completeCallController, createCallController, listCallsController, listFollowUpsController, listCallAssigneesController, listAssignableEmployeesController } from "./customers.calls.controller.js";
 
 const importAccess: RequestHandler = async (req, res, next) => {
   try {
@@ -22,6 +22,7 @@ router.get("/", requirePermission("customer:read"), listCustomersController);
 router.get("/import/preview", importAccess, previewCustomerImportController);
 router.post("/import", importAccess, importCustomerController);
 router.get("/follow-ups", requirePermission("customer:read"), listFollowUpsController);
+router.get("/assignees", requirePermission("customer:read"), listAssignableEmployeesController);
 router.get("/:id/calls", requirePermission("customer:read"), listCallsController);
 router.get("/:id/call-assignees", requirePermission("customer:read"), listCallAssigneesController);
 router.post("/:id/calls", requirePermission("customer:update"), createCallController);

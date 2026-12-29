@@ -5,11 +5,17 @@ import { completeCall, findCalls, findFollowUps, insertCall } from "./customers.
 import type { createCallSchema } from "./customers.calls.validator.js";
 
 export async function addCall(customerId: string, actorId: string, input: z.infer<typeof createCallSchema>) {
-  if (!await findCustomer(customerId)) throw new AppError("Customer not found", 404);
-  const assignedTo = input.assignedTo ?? actorId;
+  const customer = await findCustomer(customerId);
+  if (!customer) throw new AppError("Customer not found", 404);
+  if (input.nextAction !== "visit" && input.assignedTo != null) {
+    throw new AppError("Explicit assignee is only allowed for visits", 400);
+  }
+  const owner = input.nextAction !== "none" && customer.assignedTo && await findCallAssignee(customer.assignedTo)
+    ? customer.assignedTo : null;
+  const assignedTo = input.assignedTo ?? owner ?? actorId;
   if (input.nextAction !== "none" && !await findCallAssignee(assignedTo)) throw new AppError("Assigned employee must be active and able to read customers", 400);
   return insertCall({
-    customerId, createdBy: actorId, outcome: input.outcome, response: input.response,
+    customerId, createdBy: actorId, outcome: input.outcome, purpose: input.purpose, response: input.response,
     interest: input.interest, nextAction: input.nextAction,
     followUpAt: input.followUpAt ? new Date(input.followUpAt) : null, assignedTo,
   });

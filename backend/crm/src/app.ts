@@ -12,6 +12,7 @@ import misRoutes from "./modules/crm/mis/mis.routes.js";
 import salesRoutes from "./modules/crm/sales/sales.routes.js";
 import enquiryRoutes from "./modules/common/enquiries/enquiries.routes.js";
 import customerRoutes from "./modules/crm/customers/customers.routes.js";
+import productRoutes from "./modules/crm/products/products.routes.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -30,6 +31,7 @@ app.use("/api/v1/crm/mis", misRoutes);
 app.use("/api/v1/crm/sales", salesRoutes);
 app.use("/api/v1/crm/enquiries", enquiryRoutes);
 app.use("/api/v1/crm/customers", customerRoutes);
+app.use("/api/v1/crm/products", productRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/roles", roleRoutes);
 app.use("/api/v1/users", userRoutes);

@@ -13,7 +13,7 @@ const listSchema = z.object({
 export const createCustomerController: RequestHandler = async (req, res) => {
   const parsed = createCustomerSchema.safeParse(req.body);
   if (!parsed.success) return void res.status(400).json(validationFailed(parsed.error.issues));
-  res.status(201).json({ success: true, data: await addCustomer(parsed.data) });
+  res.status(201).json({ success: true, data: await addCustomer(req.user!.id, parsed.data) });
 };
 
 export const listCustomersController: RequestHandler = async (req, res) => {
@@ -49,5 +49,5 @@ export const updateCustomerController: RequestHandler = async (req, res) => {
   if (!id.success) return void res.status(400).json({ success: false, message: "Invalid customer id" });
   const parsed = updateCustomerSchema.safeParse(req.body);
   if (!parsed.success) return void res.status(400).json(validationFailed(parsed.error.issues));
-  res.json({ success: true, data: await editCustomer(id.data, parsed.data) });
+  res.json({ success: true, data: await editCustomer(id.data, req.user!.id, parsed.data) });
 };

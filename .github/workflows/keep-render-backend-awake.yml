@@ -8,12 +8,19 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
-      - name: Check backend database readiness
+      - name: Wake backend and check database readiness
         env:
           READY_URL: ${{ vars.BACKEND_READY_URL }}
         run: |
           URL="${READY_URL:-https://e-commerce-i9co.onrender.com/api/v1/ready}"
-          curl --fail --silent --show-error --max-time 30 \
-            "$URL"
+          for attempt in 1 2 3; do
+            echo "Readiness attempt $attempt"
+            code=$(curl --silent --show-error --output response.json --write-out "%{http_code}" --max-time 90 "$URL") || code="000"
+            echo "HTTP $code"
+            if [ -f response.json ]; then cat response.json; echo; fi
+            if [ "$code" = "200" ]; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          exit 1

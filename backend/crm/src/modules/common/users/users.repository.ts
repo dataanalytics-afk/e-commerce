@@ -3,14 +3,14 @@ import { db } from "../../../config/database.js";
 import { employees, users } from "./users.schema.js";
 
 export async function findEmployeeByCode(employeeCode: string) {
-  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode })
+  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode, employmentStatus: employees.employmentStatus })
     .from(employees).innerJoin(users, eq(employees.userId, users.id))
     .where(eq(employees.employeeCode, employeeCode)).limit(1);
   return result ?? null;
 }
 
 export async function findEmployeeByUserId(userId: string) {
-  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode })
+  const [result] = await db.select({ user: users, employeeCode: employees.employeeCode, employmentStatus: employees.employmentStatus })
     .from(employees).innerJoin(users, eq(employees.userId, users.id))
     .where(eq(employees.userId, userId)).limit(1);
   return result ?? null;

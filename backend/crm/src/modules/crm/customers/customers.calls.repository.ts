@@ -14,10 +14,11 @@ export async function findCalls(customerId: string, limit: number, cursor?: { cr
     .orderBy(desc(crmCustomerCalls.createdAt), desc(crmCustomerCalls.id)).limit(limit);
 }
 
-export async function findFollowUps(limit: number, cursor?: { followUpAt: Date; id: string }) {
+export async function findFollowUps(limit: number, cursor?: { followUpAt: Date; id: string }, assignedTo?: string) {
   return db.select({ call: crmCustomerCalls, customer: crmCustomers }).from(crmCustomerCalls)
     .innerJoin(crmCustomers, eq(crmCustomerCalls.customerId, crmCustomers.id))
     .where(and(isNotNull(crmCustomerCalls.followUpAt), isNull(crmCustomerCalls.completedAt),
+      assignedTo ? eq(crmCustomerCalls.assignedTo, assignedTo) : undefined,
       cursor ? or(gt(crmCustomerCalls.followUpAt, cursor.followUpAt),
         and(eq(crmCustomerCalls.followUpAt, cursor.followUpAt), gt(crmCustomerCalls.id, cursor.id))) : undefined))
     .orderBy(asc(crmCustomerCalls.followUpAt), asc(crmCustomerCalls.id)).limit(limit);

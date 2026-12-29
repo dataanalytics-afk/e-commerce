@@ -35,6 +35,13 @@ export async function findCallAssignee(userId: string) {
   return assignee ?? null;
 }
 
+export async function isCustomerAdmin(userId: string) {
+  const [actor] = await db.select({ id: users.id }).from(users)
+    .innerJoin(roles, eq(roles.id, users.roleId))
+    .where(and(eq(users.id, userId), eq(roles.name, "admin"))).limit(1);
+  return !!actor;
+}
+
 export async function createCustomer(data: typeof crmCustomers.$inferInsert) {
   const [row] = await db.insert(crmCustomers).values(data).returning();
   return row;

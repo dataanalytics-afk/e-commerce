@@ -75,6 +75,12 @@ Configure Trackolap credentials on the **CRM backend**. `MIS_SCHEDULER_ENABLED=t
 
 All slots use `MIS_TIMEZONE` (default `Asia/Kolkata`), not the host timezone; Settings can change their hours. Defaults: hourly Trackolap attendance/expense sync 09:00–20:59, close today at 21:00 (absent to Leave, optional auto-approval), recheck yesterday and send daily MIS email at 08:00, and email previous week's expense/weekly reports Monday 09:00. A late tick catches close until midnight, morning until close hour, and weekly through Tuesday; missed hourly hours are not replayed. Slots are claimed in the database to avoid rerunning across restarts/instances; check **Sync & jobs** for results and missing days. Failed scheduled runs can alert configured email recipients. CRM manual edits survive sync. Historical Trackolap backfill is available under **Sync & jobs → Load history** (up to 92 days per run); provider retention limits how far back data exists. Configure recipients, email provider, auto-approval and schedule in CRM Settings before relying on reports.
 
+## Request logs and backend wake-ups
+
+Morgan logs `incoming METHOD /path` as soon as each HTTP request arrives and `completed METHOD /path STATUS DURATION ms` when it finishes, including `/api/v1/health` and `/api/v1/ready`. Logs go through Winston to the server console (and local development log files). Query parameters, headers, and bodies are intentionally excluded to avoid leaking tokens. A request that never reaches this server cannot appear in its logs; compare browser/network and proxy logs when diagnosing missing requests.
+
+The [keep-awake GitHub Actions workflow](../.github/workflows/keep-render-backend-awake.yml) is scheduled at five-minute offsets, retries readiness checks after cold starts, and can be manually dispatched. Set `BACKEND_READY_URL` (Actions variable) if the default Render URL changes. Check Actions run history: GitHub may delay or skip scheduled jobs, so this is not a guaranteed five-minute monitor. `RENDER_EXTERNAL_URL` enables an additional five-minute self-ping while the server is already running; a sleeping process cannot wake itself. `MIS_SCHEDULER_ENABLED` controls a separate five-minute MIS tick and does not ping the hosting service.
+
 ## Checks and deployment notes
 
 ```powershell

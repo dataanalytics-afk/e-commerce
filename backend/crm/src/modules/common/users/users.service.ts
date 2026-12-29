@@ -1,7 +1,8 @@
 import argon2 from "argon2";
 import { and, desc, eq } from "drizzle-orm";
 import { refreshTokens } from "../auth/refresh-tokens.schema.js";
-import { db } from "../../../config/database.js";
+import { mayDiscardEmployeeReference } from "../auth/employee-access.js";
+import { db, pool } from "../../../config/database.js";
 import { AppError } from "../../../shared/errors.js";
 import { findRoleById } from "../roles/roles.repository.js";
 import { roles } from "../roles/roles.schema.js";
@@ -42,12 +43,18 @@ export async function updateEmployeeDetails(id: string, input: UpdateEmployeeInp
   const actorRole = await employeeManager(actorId);
   const target = await getEmployeeDetails(id);
   if (target.employeeCode === "admin001" && actorRole !== "admin") throw new AppError("Only an administrator can manage the super administrator", 403);
+  if (id === actorId && input.employmentStatus && input.employmentStatus !== "active") throw new AppError("Cannot deactivate your own account", 403);
+  if (input.employmentStatus && input.employmentStatus !== target.employmentStatus && target.role === "admin" && actorRole !== "admin") throw new AppError("Only an administrator can change admin status", 403);
+  if (target.employeeCode === "admin001" && input.employmentStatus && input.employmentStatus !== "active") throw new AppError("The super administrator cannot be deactivated", 403);
   if (target.employeeCode === "admin001" && input.employeeCode && input.employeeCode !== "admin001") throw new AppError("The super administrator code cannot be changed", 403);
   if (input.employeeCode === "admin001" && target.employeeCode !== "admin001") throw new AppError("The super administrator code is reserved", 403);
   try {
     await db.transaction(async tx => {
       const { firstName, lastName, phone, ...rest } = input;
       await tx.update(employees).set({ ...rest, firstName, lastName, phone }).where(eq(employees.userId, id));
+      if (input.employmentStatus && input.employmentStatus !== "active") {
+        await tx.delete(refreshTokens).where(eq(refreshTokens.userId, id));
+      }
       if (firstName !== undefined || lastName !== undefined || phone !== undefined) {
         await tx.update(users).set({ firstName, lastName, phone, updatedAt: new Date() }).where(eq(users.id, id));
       }
@@ -118,6 +125,52 @@ export async function changeEmployeeRole(userId: string, roleId: string, actorId
     await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
   });
   return { ...employee, roleId: role.id, role: role.name };
+}
+
+export async function permanentlyDeleteEmployee(id: string, actorId: string) {
+  const actorRole = await employeeManager(actorId);
+  if (actorRole !== "admin") throw new AppError("Only administrators can permanently delete employees", 403);
+  if (id === actorId) throw new AppError("Cannot delete your own account", 403);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const target = await client.query<{ employee_id: string; employee_code: string; role: string }>(`
+      SELECT e.id AS employee_id, e.employee_code, r.name AS role FROM users u
+      JOIN employees e ON e.user_id = u.id JOIN roles r ON r.id = u.role_id
+      WHERE u.id = $1 AND u.user_type = 'crm' FOR UPDATE OF u, e`, [id]);
+    if (!target.rowCount) throw new AppError("Employee not found", 404);
+    if (target.rows[0].employee_code === "admin001") throw new AppError("Cannot delete the super administrator", 403);
+
+    // Inspect actual database constraints rather than relying on a stale schema list.
+    // No historical rows, files, or even SET NULL references may be lost.
+    const refs = await client.query<{ schema_name: string; table_name: string; column_name: string | null; parent: string }>(`
+      SELECT n.nspname AS schema_name, t.relname AS table_name, p.relname AS parent,
+        CASE WHEN cardinality(c.conkey) = 1 AND cardinality(c.confkey) = 1 THEN a.attname ELSE NULL END AS column_name
+      FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+      JOIN pg_class p ON p.oid = c.confrelid
+      LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = c.conkey[1]
+      WHERE c.contype = 'f' AND c.confrelid IN ('users'::regclass, 'employees'::regclass)
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema')`);
+    const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    for (const ref of refs.rows) {
+      if (!ref.column_name) throw new AppError("Cannot safely delete employee with composite references", 409);
+      if (mayDiscardEmployeeReference(ref.schema_name, ref.parent, ref.table_name)) continue;
+      const value = ref.parent === "employees" ? target.rows[0].employee_id : id;
+      const found = await client.query(`SELECT 1 FROM ${quote(ref.schema_name)}.${quote(ref.table_name)} WHERE ${quote(ref.column_name)} = $1 LIMIT 1`, [value]);
+      if (found.rowCount) throw new AppError("Employee has dependent history or files; deactivate instead", 409);
+    }
+    await client.query("DELETE FROM refresh_tokens WHERE user_id = $1", [id]);
+    await client.query("DELETE FROM employees WHERE user_id = $1", [id]);
+    await client.query("DELETE FROM users WHERE id = $1", [id]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    if (error && typeof error === "object" && "code" in error && error.code === "23503") throw new AppError("Employee has dependent history; deactivate instead", 409);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function createEmployee(

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const createCallSchema = z.object({
   outcome: z.enum(["connected", "no_answer", "busy", "switched_off", "wrong_number", "callback_requested"]),
+  purpose: z.enum(["payment", "product_requirement"]),
   response: z.string().max(10000).nullable(),
   interest: z.enum(["needs_quote", "has_stock", "order_expected", "not_interested"]).nullable(),
   nextAction: z.enum(["call", "visit", "send_quote", "send_sample", "none"]),

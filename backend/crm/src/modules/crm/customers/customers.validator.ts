@@ -16,6 +16,7 @@ export const createCustomerSchema = z.object({
   anotherNumber: optional(phone),
   email: optional(z.email().max(255)),
   convertedBy: z.uuid().nullable().optional(),
+  assignedTo: z.uuid().nullable().optional(),
 }).strict();
 
 export const updateCustomerSchema = createCustomerSchema.partial().refine(

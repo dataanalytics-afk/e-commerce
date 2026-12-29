@@ -2,8 +2,15 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validationFailed } from "../../../shared/validation.js";
 import { createEmployeeSchema, resetPasswordSchema, updateEmployeeSchema } from "./employee-details.validator.js";
-import { changeEmployeeRole, createEmployee, employeeManager, getEmployeeDetails, listUsersWithRoles, resetEmployeePassword, updateEmployeeDetails } from "./users.service.js";
+import { changeEmployeeRole, createEmployee, employeeManager, getEmployeeDetails, listUsersWithRoles, permanentlyDeleteEmployee, resetEmployeePassword, updateEmployeeDetails } from "./users.service.js";
 
+
+export const deleteEmployeeController: RequestHandler = async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) return void res.status(400).json({ success: false, message: "Invalid employee id" });
+  await permanentlyDeleteEmployee(id.data, req.user!.id);
+  res.status(204).end();
+};
 
 export const listUsersController: RequestHandler = async (_req, res) => {
   res.json({ success: true, data: await listUsersWithRoles() });

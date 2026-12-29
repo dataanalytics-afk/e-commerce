@@ -54,7 +54,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
       .from(users)
       .innerJoin(employees, eq(employees.userId, users.id))
       .innerJoin(roles, eq(roles.id, users.roleId))
-      .where(and(eq(users.id, payload.sub), eq(users.userType, "crm"), ne(roles.name, "customer")))
+      .where(and(eq(users.id, payload.sub), eq(users.userType, "crm"), eq(employees.employmentStatus, "active"), ne(roles.name, "customer")))
       .limit(1);
     if (!user) {
       throw new AuthMiddlewareError("Invalid or expired token", 401);

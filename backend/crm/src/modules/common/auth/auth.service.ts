@@ -18,6 +18,7 @@ import {
   revokeRefreshTokenByHash,
 } from "./refresh-tokens.repository.js";
 import { AppError } from "../../../shared/errors.js";
+import { canEmployeeSignIn } from "./employee-access.js";
 
 export class AuthError extends AppError {}
 
@@ -100,7 +101,7 @@ export async function login(input: LoginInput, userAgent?: string) {
   const employee = await findEmployeeByCode(input.employeeCode);
   const user = employee?.user;
 
-  if (!user || user.userType !== "crm" || !(await argon2.verify(user.passwordHash, input.password))) {
+  if (!user || user.userType !== "crm" || !canEmployeeSignIn(employee.employmentStatus) || !(await argon2.verify(user.passwordHash, input.password))) {
     throw new AuthError("Invalid employee code or password", 401);
   }
 
@@ -138,7 +139,7 @@ export async function refresh(rawRefreshToken: string, userAgent?: string) {
 
   const employee = await findEmployeeByUserId(stored.userId);
   const user = employee?.user;
-  if (!user || user.userType !== "crm") {
+  if (!user || !canEmployeeSignIn(employee?.employmentStatus) || user.userType !== "crm") {
     throw new AuthError("User not found", 401);
   }
 
