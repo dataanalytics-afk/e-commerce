@@ -59,8 +59,17 @@ export async function findCustomer(id: string) {
   return row ?? null;
 }
 
-export async function updateCustomer(id: string, data: Partial<typeof crmCustomers.$inferInsert>) {
-  const [row] = await db.update(crmCustomers).set({ ...data, updatedAt: new Date() })
-    .where(eq(crmCustomers.id, id)).returning();
-  return row ?? null;
+export async function updateCustomer(
+  id: string,
+  data: Partial<typeof crmCustomers.$inferInsert>,
+  validate: (current: typeof crmCustomers.$inferSelect) => void,
+) {
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(crmCustomers).where(eq(crmCustomers.id, id)).for("update").limit(1);
+    if (!current) return null;
+    validate(current);
+    const [row] = await tx.update(crmCustomers).set({ ...data, updatedAt: new Date() })
+      .where(eq(crmCustomers.id, id)).returning();
+    return row;
+  });
 }

@@ -3,10 +3,11 @@ import { employees, users } from "../../common/users/users.schema.js";
 
 export const crmCustomers = pgTable("crm_customers", {
   id: uuid("id").defaultRandom().primaryKey(),
-  customerName: varchar("customer_name", { length: 120 }).notNull(),
-  companyName: varchar("company_name", { length: 160 }).notNull(),
-  address: text("address").notNull(),
-  contactNumber: varchar("contact_number", { length: 20 }).notNull(),
+  customerName: varchar("customer_name", { length: 120 }),
+  companyName: varchar("company_name", { length: 160 }),
+  customerType: varchar("customer_type", { length: 16 }).$type<"normal" | "industry">(),
+  address: text("address"),
+  contactNumber: varchar("contact_number", { length: 20 }),
   anotherNumber: varchar("another_number", { length: 20 }),
   email: varchar("email", { length: 255 }),
   convertedBy: uuid("converted_by").references(() => employees.userId, { onDelete: "set null" }),

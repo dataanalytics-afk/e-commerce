@@ -1,6 +1,7 @@
 import { AppError } from "../../../shared/errors.js";
 import { createCustomer, findCallAssignee, findCrmEmployee, findCustomer, isCustomerAdmin, listCustomers, updateCustomer } from "./customers.repository.js";
 import type { z } from "zod";
+import { validateCustomerPatch } from "./customers.validator.js";
 import type { createCustomerSchema, updateCustomerSchema } from "./customers.validator.js";
 
 async function verifyConverter(convertedBy: string | null | undefined) {
@@ -47,7 +48,11 @@ export async function getCustomer(id: string) {
 export async function editCustomer(id: string, actorId: string, input: z.infer<typeof updateCustomerSchema>) {
   await verifyOwner(actorId, input.assignedTo);
   await verifyConverter(input.convertedBy);
-  const row = await withConverterConstraint(() => updateCustomer(id, input));
+  const row = await withConverterConstraint(() => updateCustomer(id, input, (current) => {
+    if (!validateCustomerPatch(current, input)) {
+      throw new AppError("Customer type requires additional customer fields", 400);
+    }
+  }));
   if (!row) throw new AppError("Customer not found", 404);
   return row;
 }

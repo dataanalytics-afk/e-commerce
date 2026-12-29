@@ -1,13 +1,14 @@
+import type { PoolClient } from "pg";
 import { env } from "../../../config/env.js";
 import { pool } from "../../../config/database.js";
 import { AppError } from "../../../shared/errors.js";
 import { cellText, listTabs, readTab, type Cell } from "../../../integrations/google-sheets.client.js";
-import { createCustomerSchema } from "./customers.validator.js";
+import { importCustomerSchema } from "./customers.validator.js";
 
 type Source = { sourceSpreadsheet: string; sourceTab: string; sourceRow: number };
 type Evidence = Source & { keys: string[]; label: string; person: string; company: string; address: string; phone: string; another: string; email: string; assigned: boolean };
 type Candidate = Source & { customerName: string; companyName: string; address: string; contactNumber: string; anotherNumber: string | null; email: string | null; matchedSources: Source[] };
-type Existing = { source_spreadsheet: string | null; source_tab: string | null; source_row: number | null; customer_name: string; company_name: string; contact_number: string };
+type Existing = { source_spreadsheet: string | null; source_tab: string | null; source_row: number | null; customer_name: string | null; company_name: string | null; contact_number: string | null };
 type Unresolved = { source: Source; partyName: string; reason: string; matchedSources: Source[]; available: { customerName: string; companyName: string; address: string; contactNumber: string }; missingFields: string[] };
 const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 const digits = (s: string) => {
@@ -97,7 +98,7 @@ export function resolveCustomerTabs(tabs: ReturnType<typeof parseCustomerTab>[])
     const another = field(matches.map((row) => row.another), digits);
     let reason = phone === null || company === null || person === null || address === null || email === null || another === null ? "ambiguous_match" : "";
     const input = { customerName: person ?? "", companyName: company ?? "", address: address ?? "", contactNumber: phone ?? "", anotherNumber: another || null, email: email || null };
-    if (!reason && !createCustomerSchema.safeParse(input).success) reason = "incomplete_or_invalid_customer";
+    if (!reason && !importCustomerSchema.safeParse(input).success) reason = "incomplete_or_invalid_customer";
     if (reason) {
       tab.skipped[reason] = (tab.skipped[reason] ?? 0) + 1;
       const available = { customerName: input.customerName, companyName: input.companyName, address: input.address, contactNumber: input.contactNumber };
@@ -112,8 +113,8 @@ export function resolveCustomerTabs(tabs: ReturnType<typeof parseCustomerTab>[])
 }
 function duplicate(c: Candidate, existing: Existing[]) {
   return existing.some((e) => (e.source_spreadsheet === c.sourceSpreadsheet && e.source_tab === c.sourceTab && e.source_row === c.sourceRow) ||
-    (digits(e.contact_number) === digits(c.contactNumber) &&
-      (norm(e.company_name) === norm(c.companyName) || norm(e.customer_name) === norm(c.customerName))));
+    (e.contact_number !== null && digits(e.contact_number) === digits(c.contactNumber) &&
+      ((e.company_name !== null && norm(e.company_name) === norm(c.companyName)) || (e.customer_name !== null && norm(e.customer_name) === norm(c.customerName)))));
 }
 const sources = () => [{ name: "Mittal", id: env.MITTAL_SPREADSHEET_ID }, { name: "Industrial", id: env.INDUSTRIAL_SPREADSHEET_ID }];
 async function collect() {
@@ -129,8 +130,8 @@ async function collect() {
   resolveCustomerTabs(tabs);
   return tabs;
 }
-async function existingCustomers(client: { query: (sql: string) => Promise<{ rows: Existing[] }> }) {
-  return (await client.query("SELECT source_spreadsheet, source_tab, source_row, customer_name, company_name, contact_number FROM crm_customers")).rows;
+async function existingCustomers(client: PoolClient) {
+  return (await client.query<Existing>("SELECT source_spreadsheet, source_tab, source_row, customer_name, company_name, contact_number FROM crm_customers")).rows;
 }
 function summary(tabs: ReturnType<typeof parseCustomerTab>[], importable: number, duplicates: number) {
   const anchors = tabs.flatMap((tab) => tab.evidence.filter((row) => row.assigned));
@@ -169,7 +170,7 @@ export async function importSoniaCustomers() {
     let imported = 0, duplicateCount = 0;
     for (const tab of tabs) for (const record of tab.records) {
       if (duplicate(record, existing)) { duplicateCount++; continue; }
-      await client.query("INSERT INTO crm_customers (customer_name, company_name, address, contact_number, another_number, email, source_spreadsheet, source_tab, source_row) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      await client.query("INSERT INTO crm_customers (customer_name, company_name, address, contact_number, another_number, email, source_spreadsheet, source_tab, source_row, customer_type) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NULL)",
         [record.customerName, record.companyName, record.address, record.contactNumber, record.anotherNumber, record.email, record.sourceSpreadsheet, record.sourceTab, record.sourceRow]);
       existing.push({ customer_name: record.customerName, company_name: record.companyName, contact_number: record.contactNumber, source_spreadsheet: record.sourceSpreadsheet, source_tab: record.sourceTab, source_row: record.sourceRow });
       imported++;
