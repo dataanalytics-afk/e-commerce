@@ -13,7 +13,6 @@ const envSchema = z.object({
 
   PORT: z.coerce.number().int().positive().default(5000),
 
-  RENDER_EXTERNAL_URL: z.string().url().optional(),
 
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
 

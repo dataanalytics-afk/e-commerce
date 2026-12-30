@@ -11,18 +11,14 @@ const server = app.listen(env.PORT, () => {
     console.log(`Health: http://localhost:${env.PORT}/api/v1/health`);
 
 
-    if (env.RENDER_EXTERNAL_URL) {
-        scheduleKeepAlive();
-        console.log("Render keep-alive enabled (5-minute interval)");
-    } else {
-        console.warn("RENDER_EXTERNAL_URL is not set; Render keep-alive is disabled");
-    }
+    scheduleKeepAlive();
+    console.log("Local health ping enabled (2.5-minute recursive delay)");
 
     startMisScheduler();
     startOrdersScheduler();
 });
 
-const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
+const KEEP_ALIVE_INTERVAL_MS = 150_000;
 let keepAliveTimer: ReturnType<typeof setTimeout> | undefined;
 let shuttingDown = false;
 
@@ -30,16 +26,16 @@ function scheduleKeepAlive() {
     keepAliveTimer = setTimeout(async () => {
         try {
             const response = await fetch(
-                `${env.RENDER_EXTERNAL_URL}/api/v1/health`,
+                `http://127.0.0.1:${env.PORT}/api/v1/health`,
                 { signal: AbortSignal.timeout(30_000) },
             );
             await response.text();
             if (!response.ok) {
                 throw new Error(`Health check returned HTTP ${response.status}`);
             }
-            console.log("Render keep-alive ping succeeded");
+            console.log("Local health ping succeeded");
         } catch (error) {
-            console.error("Render keep-alive ping failed:", error);
+            console.error("Local health ping failed:", error);
         } finally {
             if (!shuttingDown) scheduleKeepAlive();
         }
