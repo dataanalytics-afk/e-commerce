@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { roles } from "../../common/roles/roles.schema.js";
 import { rolesPermissions } from "../../common/roles/roles-permissions.schema.js";
 import { permissions } from "../../common/permissions/permissions.schema.js";
@@ -49,8 +49,10 @@ export async function createCustomer(data: typeof crmCustomers.$inferInsert) {
 
 export async function listCustomers(limit: number, cursor?: { createdAt: Date; id: string }) {
   return db.select().from(crmCustomers)
-    .where(cursor ? or(lt(crmCustomers.createdAt, cursor.createdAt),
-      and(eq(crmCustomers.createdAt, cursor.createdAt), lt(crmCustomers.id, cursor.id))) : undefined)
+    // PostgreSQL stores microseconds, but JS Date drops them. Compare with the
+    // cursor row's original timestamp in the database to avoid skipping batch inserts.
+    .where(cursor ? sql`(${crmCustomers.createdAt}, ${crmCustomers.id}) <
+      ((SELECT created_at FROM crm_customers WHERE id = ${cursor.id}::uuid), ${cursor.id}::uuid)` : undefined)
     .orderBy(desc(crmCustomers.createdAt), desc(crmCustomers.id)).limit(limit);
 }
 
