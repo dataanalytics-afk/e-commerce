@@ -1,10 +1,12 @@
-import { and, desc, eq, lt, or, asc } from "drizzle-orm";
+import { and, desc, eq, asc, sql } from "drizzle-orm";
 import { db } from "../../../config/database.js";
 import { crmProducts, crmProductVariants } from "./products.schema.js";
 
 export async function listProducts(limit: number, cursor?: { createdAt: Date; id: string }) {
   return db.select().from(crmProducts)
-    .where(cursor ? or(lt(crmProducts.createdAt, cursor.createdAt), and(eq(crmProducts.createdAt, cursor.createdAt), lt(crmProducts.id, cursor.id))) : undefined)
+    // Use the database timestamp: JS Date loses PostgreSQL microseconds.
+    .where(cursor ? sql`(${crmProducts.createdAt}, ${crmProducts.id}) <
+      ((SELECT created_at FROM crm_products WHERE id = ${cursor.id}::uuid), ${cursor.id}::uuid)` : undefined)
     .orderBy(desc(crmProducts.createdAt), desc(crmProducts.id)).limit(limit);
 }
 export async function findProduct(id: string) {

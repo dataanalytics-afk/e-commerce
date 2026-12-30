@@ -35,8 +35,8 @@ export async function addCustomer(actorId: string, input: z.infer<typeof createC
   return withConverterConstraint(() => createCustomer(input));
 }
 
-export async function getCustomers(limit: number, cursor?: { createdAt: Date; id: string }) {
-  return listCustomers(limit, cursor);
+export async function getCustomers(limit: number, cursor?: { createdAt: Date; id: string }, search?: string) {
+  return listCustomers(limit, cursor, search);
 }
 
 export async function getCustomer(id: string) {

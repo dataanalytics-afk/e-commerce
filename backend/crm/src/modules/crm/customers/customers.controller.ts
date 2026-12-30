@@ -8,6 +8,7 @@ const idSchema = z.uuid();
 const listSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().optional(),
+  search: z.string().trim().max(160).optional(),
 }).strict();
 
 export const createCustomerController: RequestHandler = async (req, res) => {
@@ -30,7 +31,7 @@ export const listCustomersController: RequestHandler = async (req, res) => {
       return void res.status(400).json({ success: false, message: "Invalid cursor" });
     }
   }
-  const rows = await getCustomers(parsed.data.limit + 1, cursor);
+  const rows = await getCustomers(parsed.data.limit + 1, cursor, parsed.data.search);
   const page = rows.slice(0, parsed.data.limit);
   const last = page.at(-1);
   const nextCursor = rows.length > parsed.data.limit && last
