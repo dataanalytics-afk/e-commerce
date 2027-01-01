@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "./env.js";
+import { logger } from "./logger.js";
 
 import { employees, users } from "../modules/common/users/users.schema.js";
 import { roles } from "../modules/common/roles/roles.schema.js";
@@ -15,6 +16,11 @@ export const pool = new Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
+});
+
+// Idle client errors are emitted by the pool, not returned by a query.
+pool.on("error", (error) => {
+  logger.error(`CRM database idle connection lost: ${error.message}`);
 });
 
 export const db = drizzle(pool, {

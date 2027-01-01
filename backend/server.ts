@@ -21,7 +21,7 @@ app.use(crm);
 let stopKeepAlive: (() => void) | undefined;
 const server = app.listen(env.PORT, () => {
   console.log(`Web and CRM APIs listening on port ${env.PORT}`);
-  stopKeepAlive = startKeepAlive(env.PORT);
+  stopKeepAlive = startKeepAlive();
   startOrdersScheduler();
   startMisScheduler();
 });

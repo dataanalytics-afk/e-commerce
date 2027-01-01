@@ -12,7 +12,7 @@ const server = app.listen(env.PORT, () => {
     console.log(`Health: http://localhost:${env.PORT}/api/v1/health`);
 
 
-    stopKeepAlive = startKeepAlive(env.PORT);
+    stopKeepAlive = startKeepAlive();
 
 
     startOrdersScheduler();

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "./env.js";
+import { logger } from "./logger.js";
 
 import { users } from "../modules/common/users/users.schema.js";
 import { employees } from "../modules/common/users/employees.schema.js";
@@ -22,6 +23,12 @@ export const pool = new Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
+});
+
+// pg emits errors from idle clients on the pool itself. Without a listener,
+// a transient database disconnect terminates the entire API process.
+pool.on("error", (error) => {
+  logger.error(`Web database idle connection lost: ${error.message}`);
 });
 
 export const db = drizzle(pool, {

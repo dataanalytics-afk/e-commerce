@@ -1,0 +1,20 @@
+CREATE TABLE crm_call_account_order_details (
+  call_id uuid PRIMARY KEY REFERENCES crm_customer_calls(id) ON DELETE CASCADE,
+  payment_terms varchar(500),
+  dispatch_date date,
+  status varchar(120),
+  order_value numeric(18, 2),
+  previous_pending_payment numeric(18, 2),
+  payment_received_at_delivery numeric(18, 2),
+  payment_date date,
+  payment_received numeric(18, 2),
+  new_outstanding numeric(18, 2),
+  updated_payment_terms varchar(500),
+  approval varchar(500),
+  stock_available varchar(500),
+  review_status varchar(16) NOT NULL DEFAULT 'draft' CHECK (review_status IN ('draft', 'completed')),
+  updated_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  completed_at timestamptz
+);
